@@ -58,7 +58,7 @@ endif
 TARGET_BOOTLOADER_BOARD_NAME := sun
 
 # Display
-TARGET_SCREEN_DENSITY := 504
+TARGET_SCREEN_DENSITY := 460
 
 # Filesystem
 TARGET_FS_CONFIG_GEN := $(DEVICE_PATH)/configs/config.fs
