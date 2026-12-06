@@ -66,3 +66,74 @@ onyx_apply_systemui_trace_patch
 
 # Clean up function after execution.
 unset -f onyx_apply_systemui_trace_patch
+
+# Disable Evolution X DuckRKP without changing Android's native RKP.
+onyx_disable_duck_rkp() {
+    local top framework rel origin src
+    top="$(gettop)" || return 1
+    framework="$top/frameworks/base"
+    [[ -d "$framework" ]] || return 0
+
+    # Find the tracked DuckRKP manager without assuming a branch or commit hash.
+    rel="$(git -C "$framework" ls-files -- ':(glob)services/**/DuckRkpManager.java')" || return 1
+    [[ -n "$rel" ]] || return 0
+    if [[ "$rel" == *$'\n'* ]]; then
+        echo "[onyx] Multiple DuckRKP managers found; skipping" >&2
+        return 1
+    fi
+    src="$framework/$rel"
+    [[ -f "$src" && ! -L "$src" ]] || return 1
+
+    # Audit the introducing commit, but never revert commits while sourcing.
+    origin="$(git -C "$framework" log --follow --diff-filter=A -1 --format=%H HEAD -- "$rel" 2>/dev/null)" || origin=""
+    if [[ -n "$origin" ]] && git -C "$framework" rev-parse --verify --quiet "${origin}^" >/dev/null; then
+        printf '[onyx] DuckRKP source introduced by: %s\n' "$origin"
+    else
+        echo "[onyx] DuckRKP source found; introducing commit not verified"
+    fi
+
+    python3 - "$src" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+src = path.read_bytes()
+edits = (
+    (b"public final class DuckRkpManager {\n",
+     b"    private static final boolean ONYX_DISABLE_DUCK_RKP = true;\n"),
+    (b"        mOnChanged = onChanged;\n",
+     b"        if (ONYX_DISABLE_DUCK_RKP) return;\n"),
+    (b"    private void requestSchedule() {\n",
+     b"        if (ONYX_DISABLE_DUCK_RKP) return;\n"),
+    (b"    private boolean isEnabled() {\n",
+     b"        if (ONYX_DISABLE_DUCK_RKP) return false;\n"),
+)
+
+if all(src.count(anchor + extra) == 1 for anchor, extra in edits):
+    print("[onyx] DuckRKP already disabled")
+    sys.exit(0)
+
+# Require the known manager behavior before editing a fork.
+checks = (
+    b'mWorker.execute(this::load);',
+    b'mLoaded = true;',
+    b'state.putBoolean("available", mLoaded &&',
+    b'Settings.Secure.SPOOF_DUCK_RKP_ENABLED',
+    b'if (!mLoaded || !isEnabled()',
+)
+if (
+    b"ONYX_DISABLE_DUCK_RKP" in src
+    or any(src.count(anchor) != 1 for anchor, _ in edits)
+    or any(check not in src for check in checks)
+):
+    sys.exit("[onyx] Incompatible DuckRKP source; no changes made")
+
+for anchor, extra in edits:
+    src = src.replace(anchor, anchor + extra, 1)
+path.write_bytes(src)
+print("[onyx] Evolution X DuckRKP disabled")
+PY
+}
+
+onyx_disable_duck_rkp || echo "[onyx] WARNING: DuckRKP was not disabled" >&2
+unset -f onyx_disable_duck_rkp
