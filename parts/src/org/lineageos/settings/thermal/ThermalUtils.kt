@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import android.telecom.TelecomManager
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager
+import org.lineageos.settings.PerAppProfiles
 import org.lineageos.settings.R
 import org.lineageos.settings.utils.Logging
 import org.lineageos.settings.utils.FileUtils
@@ -67,23 +68,78 @@ private constructor(
 
     private fun readValue(): String = sharedPrefs.getString(THERMAL_CONTROL, null) ?: DEFAULT_VALUE
 
-    fun writePackage(packageName: String, mode: Int) {
-        Logging.d(TAG, "writePackage: $packageName -> $mode")
-        var newValue = value.replace("$packageName,", "")
-        val modes = newValue.split(":").toMutableList()
-        if (mode < modes.size) {
-            modes[mode] += "$packageName,"
-        }
-        value = modes.joinToString(":")
+    private fun modeContainsPackage(modeEntry: String, packageName: String): Boolean {
+        val eqIndex = modeEntry.indexOf('=')
+        if (eqIndex < 0) return false
+        return modeEntry
+            .substring(eqIndex + 1)
+            .split(',')
+            .any { it == packageName }
     }
 
+    private fun stripPackage(modes: MutableList<String>, packageName: String): Boolean {
+        var changed = false
+        for (i in modes.indices) {
+            val eqIndex = modes[i].indexOf('=')
+            if (eqIndex < 0) continue
+            val prefix = modes[i].substring(0, eqIndex + 1)
+            val packages =
+                modes[i]
+                    .substring(eqIndex + 1)
+                    .split(',')
+                    .filter { it.isNotEmpty() }
+            val filtered = packages.filter { it != packageName }
+            if (filtered.size != packages.size) {
+                changed = true
+                modes[i] =
+                    if (filtered.isEmpty()) {
+                        "$prefix,"
+                    } else {
+                        "$prefix,${filtered.joinToString(",")},"
+                    }
+            }
+        }
+        return changed
+    }
+
+    @Synchronized
+    fun hasExplicitPackage(packageName: String): Boolean {
+        if (packageName.isEmpty()) return false
+        return value.split(":").any { modeContainsPackage(it, packageName) }
+    }
+
+    @Synchronized
+    fun clearPackage(packageName: String): Boolean {
+        if (packageName.isEmpty()) return false
+        val modes = value.split(":").toMutableList()
+        if (!stripPackage(modes, packageName)) return false
+        value = modes.joinToString(":")
+        return true
+    }
+
+    fun writePackage(packageName: String, mode: Int) {
+        if (packageName.isEmpty()) return
+        PerAppProfiles.bind(context, packageName)
+        Logging.d(TAG, "writePackage: $packageName -> $mode")
+        synchronized(this) {
+            val modes = value.split(":").toMutableList()
+            stripPackage(modes, packageName)
+            if (mode in modes.indices) {
+                modes[mode] += "$packageName,"
+            }
+            value = modes.joinToString(":")
+        }
+    }
+
+    @Synchronized
     fun getStateForPackage(packageName: String): ThermalState {
         val modes = value.split(":")
-        return ThermalState.values().find { state -> 
-            state.id < modes.size && modes[state.id].contains("$packageName,") 
+        return ThermalState.values().find { state ->
+            state.id < modes.size && modeContainsPackage(modes[state.id], packageName)
         } ?: getDefaultStateForPackage(packageName)
     }
 
+    @Synchronized
     fun resetProfiles() {
         Logging.d(TAG, "resetProfiles")
         value = DEFAULT_VALUE
@@ -97,6 +153,10 @@ private constructor(
     fun setThermalProfile(packageName: String) {
         if (packageName.isEmpty()) {
             Logging.d(TAG, "setThermalProfile: packageName is empty")
+            return
+        }
+        if (!PerAppProfiles.trusted(context, packageName)) {
+            setDefaultThermalProfile()
             return
         }
         val state = getStateForPackage(packageName)

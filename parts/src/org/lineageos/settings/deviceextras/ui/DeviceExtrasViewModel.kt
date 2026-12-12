@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.lineageos.settings.Constants
+import org.lineageos.settings.PerAppProfiles
 import org.lineageos.settings.R
 import org.lineageos.settings.thermallimiter.ThermalLimiter
 import org.lineageos.settings.thermallimiter.ThermalLimiterTileService
@@ -227,9 +228,11 @@ class DeviceExtrasViewModel(application: Application) : AndroidViewModel(applica
             current.copy(selectedApps = set)
         },
     ) {
+        if (selected) PerAppProfiles.bind(context, packageName)
         val packages = ThermalLimiter.getSelectedApps(context).toMutableSet()
         if (selected) packages.add(packageName) else packages.remove(packageName)
         ThermalLimiter.setSelectedApps(context, packages)
+        if (!selected) PerAppProfiles.forgetIfUnused(context, packageName)
         true
     }
 

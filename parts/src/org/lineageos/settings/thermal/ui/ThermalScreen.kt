@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.lineageos.settings.R
+import org.lineageos.settings.thermal.ThermalUtils.ThermalState
 import org.lineageos.settings.thermal.ThermalViewModel
 import org.lineageos.settings.ui.components.ExpressivePageHeading
 import org.lineageos.settings.ui.components.ExpressiveTopAppBar
@@ -72,6 +74,8 @@ fun ThermalScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showResetDialog by remember { mutableStateOf(false) }
+    var pendingBenchmarkPackage by rememberSaveable { mutableStateOf("") }
+    var pendingBenchmarkLabel by rememberSaveable { mutableStateOf("") }
 
     val listState = rememberLazyListState()
     val showTitle by remember {
@@ -195,7 +199,15 @@ fun ThermalScreen(
                                         AppThermalItem(
                                             app = app,
                                             onStateChanged = { newState ->
-                                                viewModel.updateAppThermalState(app.packageName, newState)
+                                                if (
+                                                    newState == ThermalState.BENCHMARK &&
+                                                    app.currentState != ThermalState.BENCHMARK
+                                                ) {
+                                                    pendingBenchmarkPackage = app.packageName
+                                                    pendingBenchmarkLabel = app.label
+                                                } else {
+                                                    viewModel.updateAppThermalState(app.packageName, newState)
+                                                }
                                             }
                                         )
                                     }
@@ -218,6 +230,21 @@ fun ThermalScreen(
         )
     }
 
+    if (pendingBenchmarkPackage.isNotEmpty()) {
+        BenchmarkConfirmationDialog(
+            appLabel = pendingBenchmarkLabel,
+            packageName = pendingBenchmarkPackage,
+            onConfirm = {
+                viewModel.updateAppThermalState(pendingBenchmarkPackage, ThermalState.BENCHMARK)
+                pendingBenchmarkPackage = ""
+                pendingBenchmarkLabel = ""
+            },
+            onDismiss = {
+                pendingBenchmarkPackage = ""
+                pendingBenchmarkLabel = ""
+            }
+        )
+    }
 }
 
 @Composable

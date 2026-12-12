@@ -7,36 +7,37 @@
 package org.lineageos.settings.thermal
 
 import android.app.ActivityTaskManager
+import android.app.KeyguardManager
 import android.app.Service
 import android.app.TaskStackListener
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import android.view.Display
 import org.lineageos.settings.utils.Logging
 
 /** Service to monitor current top (foreground) app and set thermal profile accordingly. */
 class ThermalService : Service() {
 
     private lateinit var thermalUtils: ThermalUtils
+    private var powerManager: PowerManager? = null
+    private var keyguardManager: KeyguardManager? = null
+    private var displayManager: DisplayManager? = null
 
+    private val stateLock = Any()
+    private var registered = false
     private var currentApp = ""
-        set(value) {
-            if (field == value) return
-            field = value
-            Logging.d(TAG, "Top app changed: $value")
-            setThermalProfile()
-        }
-
     private var screenOn = true
-        set(value) {
-            if (field == value) return
-            field = value
-            Logging.d(TAG, "Screen state changed: $value")
-            setThermalProfile()
-        }
+    private var keyguardLocked = false
+    private var defaultDisplayOn = true
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val taskListener =
         object : TaskStackListener() {
@@ -45,10 +46,7 @@ class ThermalService : Service() {
             }
 
             override fun onTaskStackChanged() {
-                runCatching {
-                    val focusedTask = ActivityTaskManager.getService().focusedRootTaskInfo
-                    focusedTask?.topActivity?.let { currentApp = it.packageName }
-                }
+                updateTopApp()
             }
         }
 
@@ -56,42 +54,159 @@ class ThermalService : Service() {
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
-                    Intent.ACTION_SCREEN_OFF -> screenOn = false
-                    Intent.ACTION_SCREEN_ON -> screenOn = true
+                    Intent.ACTION_SCREEN_OFF -> updateInteractiveState(interactive = false)
+                    Intent.ACTION_SCREEN_ON -> updateInteractiveState(interactive = true)
+                    Intent.ACTION_USER_PRESENT -> onUserUnlocked()
+                }
+            }
+        }
+
+    private val displayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+
+            override fun onDisplayRemoved(displayId: Int) = Unit
+
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId != Display.DEFAULT_DISPLAY) return
+                val displayOn = isDefaultDisplayOn()
+                val locked = isDeviceLocked()
+                synchronized(stateLock) {
+                    val effectiveDisplayOn = if (screenOn) displayOn else false
+                    val effectiveLocked = if (screenOn) locked else true
+                    if (defaultDisplayOn == effectiveDisplayOn && keyguardLocked == effectiveLocked) {
+                        return
+                    }
+                    defaultDisplayOn = effectiveDisplayOn
+                    keyguardLocked = effectiveLocked
+                    Logging.d(
+                        TAG,
+                        "Default display changed: displayOn=$effectiveDisplayOn, locked=$effectiveLocked",
+                    )
+                    applyThermalProfileLocked()
                 }
             }
         }
 
     override fun onCreate() {
         Logging.d(TAG, "Creating service")
-        thermalUtils = ThermalUtils.getInstance(this)
         super.onCreate()
+        thermalUtils = ThermalUtils.getInstance(this)
+        powerManager = getSystemService(PowerManager::class.java)
+        keyguardManager = getSystemService(KeyguardManager::class.java)
+        displayManager = getSystemService(DisplayManager::class.java)
+        registerListeners()
     }
 
     override fun onDestroy() {
         Logging.d(TAG, "Destroying service")
-        unregisterReceiver(intentReceiver)
-        runCatching { ActivityTaskManager.getService().unregisterTaskStackListener(taskListener) }
+        unregisterListeners()
+        super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Logging.d(TAG, "Starting service")
-        screenOn = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        registerListeners()
+        syncAllStatesAndApply()
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun registerListeners() {
+        if (registered) return
+        registered = true
         runCatching { ActivityTaskManager.getService().registerTaskStackListener(taskListener) }
         registerReceiver(
             intentReceiver,
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
             },
         )
-        return START_STICKY
+        displayManager?.registerDisplayListener(displayListener, mainHandler)
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    private fun unregisterListeners() {
+        if (!registered) return
+        registered = false
+        runCatching { unregisterReceiver(intentReceiver) }
+        runCatching { ActivityTaskManager.getService().unregisterTaskStackListener(taskListener) }
+        runCatching { displayManager?.unregisterDisplayListener(displayListener) }
+    }
 
-    private fun setThermalProfile() {
-        if (screenOn) {
+    private fun updateTopApp() {
+        val pkg = queryTopAppPackage() ?: return
+        val locked = isDeviceLocked()
+        synchronized(stateLock) {
+            val effectiveLocked = if (screenOn) locked else true
+            if (currentApp == pkg && keyguardLocked == effectiveLocked) return
+            currentApp = pkg
+            keyguardLocked = effectiveLocked
+            Logging.d(TAG, "Top app changed: $pkg (locked=$effectiveLocked)")
+            applyThermalProfileLocked()
+        }
+    }
+
+    private fun updateInteractiveState(interactive: Boolean) {
+        val displayOn = if (interactive) isDefaultDisplayOn() else false
+        val locked = if (interactive) isDeviceLocked() else true
+        synchronized(stateLock) {
+            val changed =
+                screenOn != interactive ||
+                    defaultDisplayOn != displayOn ||
+                    keyguardLocked != locked
+            screenOn = interactive
+            defaultDisplayOn = displayOn
+            keyguardLocked = locked
+            if (changed) {
+                Logging.d(
+                    TAG,
+                    "Screen state changed: interactive=$interactive, displayOn=$displayOn, locked=$locked",
+                )
+            }
+            applyThermalProfileLocked()
+        }
+    }
+
+    private fun onUserUnlocked() {
+        syncAllStatesAndApply(logReason = "User unlocked")
+    }
+
+    private fun syncAllStatesAndApply(logReason: String? = null) {
+        val interactive = powerManager?.isInteractive ?: true
+        val displayOn = if (interactive) isDefaultDisplayOn() else false
+        val locked = if (interactive) isDeviceLocked() else true
+        val topPkg = queryTopAppPackage()
+        synchronized(stateLock) {
+            screenOn = interactive
+            defaultDisplayOn = displayOn
+            keyguardLocked = locked
+            if (!topPkg.isNullOrEmpty()) {
+                currentApp = topPkg
+            }
+            if (logReason != null) {
+                Logging.d(
+                    TAG,
+                    "$logReason: interactive=$interactive, displayOn=$displayOn, locked=$locked",
+                )
+            }
+            applyThermalProfileLocked()
+        }
+    }
+
+    private fun queryTopAppPackage(): String? =
+        runCatching { ActivityTaskManager.getService().focusedRootTaskInfo?.topActivity?.packageName }
+            .getOrNull()
+
+    private fun isDefaultDisplayOn(): Boolean =
+        displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
+
+    private fun isDeviceLocked(): Boolean = keyguardManager?.isKeyguardLocked ?: false
+
+    private fun applyThermalProfileLocked() {
+        if (screenOn && defaultDisplayOn && !keyguardLocked) {
             thermalUtils.setThermalProfile(currentApp)
         } else {
             thermalUtils.setDefaultThermalProfile()

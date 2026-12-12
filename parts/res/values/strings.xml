@@ -33,6 +33,8 @@
     <string name="thermal_loading">Loading...</string>
     <string name="thermal_default">Default</string>
     <string name="thermal_benchmark">Benchmark</string>
+    <string name="thermal_benchmark_confirm_title">Use Benchmark profile?</string>
+    <string name="thermal_benchmark_confirm_summary">Benchmark raises thermal limits to the highest ceiling while this app is in the foreground:\n\n%1$s\n%2$s</string>
     <string name="thermal_browser">Browser</string>
     <string name="thermal_camera">Camera</string>
     <string name="thermal_dialer">Dialer</string>

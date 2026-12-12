@@ -7,6 +7,7 @@ package org.lineageos.settings.thermal.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.lineageos.settings.R
@@ -27,3 +28,23 @@ fun ResetConfirmationDialog(
     )
 }
 
+/** Confirmation dialog naming the target app before enabling the unlimited Benchmark profile. */
+@Composable
+fun BenchmarkConfirmationDialog(
+    appLabel: String,
+    packageName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModernConfirmDialog(
+        title = stringResource(R.string.thermal_benchmark_confirm_title),
+        message = stringResource(
+            R.string.thermal_benchmark_confirm_summary,
+            appLabel,
+            packageName
+        ),
+        icon = Icons.Rounded.Speed,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
+}

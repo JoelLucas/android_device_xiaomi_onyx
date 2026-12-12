@@ -364,7 +364,8 @@ public class ThermalLimiter {
 
     private static boolean isPackageThrottled(String pkg) {
         if (mContext == null) return false;
-        return getSelectedApps(mContext).contains(pkg);
+        return getSelectedApps(mContext).contains(pkg)
+                && org.lineageos.settings.PerAppProfiles.trusted(mContext, pkg);
     }
 
     private static String getForegroundPackage() {
