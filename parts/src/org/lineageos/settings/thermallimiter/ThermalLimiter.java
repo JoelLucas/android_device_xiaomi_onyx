@@ -354,7 +354,20 @@ public class ThermalLimiter {
 
     public static Set<String> getSelectedApps(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getStringSet(Constants.KEY_THERMAL_LIMITER_APPS, Collections.emptySet());
+        Set<String> raw = prefs.getStringSet(Constants.KEY_THERMAL_LIMITER_APPS, Collections.emptySet());
+        if (raw == null || raw.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> clean = new HashSet<>();
+        for (String pkg : raw) {
+            if (pkg != null) {
+                String trimmed = pkg.trim();
+                if (!trimmed.isEmpty()) {
+                    clean.add(trimmed);
+                }
+            }
+        }
+        return clean;
     }
 
     public static void setSelectedApps(Context context, Set<String> apps) {

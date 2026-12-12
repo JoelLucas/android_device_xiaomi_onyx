@@ -62,6 +62,13 @@ internal fun ThermalAppsPage(state: DeviceExtrasState, model: DeviceExtrasViewMo
     val keyboard = LocalSoftwareKeyboardController.current
     val searchLabel = stringResource(R.string.device_search_apps)
     val scroll = rememberLazyListState()
+    val selectedCount = remember(state.apps, state.selectedApps) {
+        if (state.apps.isNotEmpty()) {
+            state.apps.count { it.packageName in state.selectedApps }
+        } else {
+            state.selectedApps.size
+        }
+    }
     val visibleApps = remember(state.apps, state.selectedApps, query, selectedOnly) {
         val search = query.trim()
         state.apps.filter { app ->
@@ -76,7 +83,7 @@ internal fun ThermalAppsPage(state: DeviceExtrasState, model: DeviceExtrasViewMo
     ExtrasScaffold(
         stringResource(R.string.thermal_limiter_apps_title), back,
         subtitle = pluralStringResource(R.plurals.thermal_limiter_apps_selected,
-            state.selectedApps.size, state.selectedApps.size),
+            selectedCount, selectedCount),
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
             contentAlignment = Alignment.TopCenter) {
@@ -114,7 +121,7 @@ internal fun ThermalAppsPage(state: DeviceExtrasState, model: DeviceExtrasViewMo
                 ) {
                     val filters = listOf(
                         false to stringResource(R.string.device_all_apps),
-                        true to stringResource(R.string.device_selected_filter, state.selectedApps.size),
+                        true to stringResource(R.string.device_selected_filter, selectedCount),
                     )
                     filters.forEachIndexed { index, (isSelectedFilter, label) ->
                         val active = selectedOnly == isSelectedFilter

@@ -82,6 +82,26 @@ class DeviceExtrasViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch { refresh() }
     }
 
+    private fun sanitizeSelectedApps(raw: Set<String>): Set<String> {
+        if (raw.isEmpty()) return emptySet()
+        val pm = context.packageManager
+        val valid = raw.filterTo(HashSet()) { pkg ->
+            if (pkg.isBlank()) return@filterTo false
+            val launcher = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setPackage(pkg)
+            val hasLauncher = runCatching {
+                pm.queryIntentActivities(launcher, 0).any { it.activityInfo != null }
+            }.getOrDefault(false)
+            hasLauncher && PerAppProfiles.trusted(context, pkg)
+        }
+        if (valid != raw) {
+            ThermalLimiter.setSelectedApps(context, valid)
+            raw.filter { it !in valid }.forEach { PerAppProfiles.forgetIfUnused(context, it) }
+        }
+        return valid
+    }
+
     private suspend fun refreshLocked() {
         val snapshot = withContext(Dispatchers.IO) {
             val supported = thermalSupported ?: ThermalLimiter.isSupported()
@@ -106,7 +126,7 @@ class DeviceExtrasViewModel(application: Application) : AndroidViewModel(applica
                 warm = warm,
                 high = high,
                 critical = critical,
-                selectedApps = ThermalLimiter.getSelectedApps(context).toSet(),
+                selectedApps = sanitizeSelectedApps(ThermalLimiter.getSelectedApps(context)),
             )
         }
         val status = ThermalLimiter.getStatusSummary(context)
