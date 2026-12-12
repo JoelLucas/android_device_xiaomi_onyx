@@ -147,6 +147,64 @@
     <string name="onyx_display_labs_summary">Adjust display color saturation</string>
     <string name="onyx_clear_speaker_summary">Play audio through the speaker</string>
 
+    <!-- Device Extras -->
+    <string name="device_extras_title">Device Extras</string>
+    <string name="device_extras_summary">Per-app thermal throttling</string>
+
+    <!-- Thermal Limiter -->
+    <string name="thermal_limiter_title">Thermal Limiter</string>
+    <string name="thermal_limiter_status_idle">Monitoring battery temperature</string>
+    <string name="thermal_limiter_status_throttling">Throttling active</string>
+    <string name="thermal_limiter_status_no_apps">No apps selected</string>
+    <string name="thermal_limiter_temp_warm_title">Warm Threshold</string>
+    <string name="thermal_limiter_temp_high_title">High Threshold</string>
+    <string name="thermal_limiter_temp_critical_title">Critical Threshold</string>
+    <string name="thermal_limiter_apps_title">Throttled Applications</string>
+    <string name="thermal_limiter_apps_summary">Select applications to apply thermal limits to</string>
+
+    <!-- Device Extras (UI) -->
+    <string name="device_title">Device Extras</string>
+    <string name="device_back">Back</string>
+    <string name="device_setting_error">Could not apply this setting</string>
+    <string name="device_settings_load_error">Could not read device settings</string>
+    <string name="device_controls_unavailable">Device controls are unavailable</string>
+    <string name="device_temperature_value">%1$.1f°C</string>
+    <string name="device_integer_temperature">%1$d°C</string>
+    <string name="device_battery_temperature_description">Battery temperature: %1$.1f°C</string>
+    <string name="device_search_apps">Search apps</string>
+    <string name="device_clear_search">Clear search</string>
+    <string name="device_all_apps">All apps</string>
+    <string name="device_selected_filter">Selected (%1$d)</string>
+    <string name="device_apps_no_results">No apps match your search</string>
+    <string name="device_apps_load_error">Could not load apps</string>
+    <string name="device_retry">Try again</string>
+    <string name="accessibility_quick_settings_off">Off</string>
+    <string name="thermal_control_title">App limiter</string>
+    <string name="thermal_apps_short_title">Apps</string>
+    <string name="thermal_thresholds_short_title">Thresholds</string>
+    <string name="thermal_switch_detail">Limits heat in selected apps</string>
+    <string name="thermal_switch_active_detail">Selected apps · %1$s</string>
+    <string name="thermal_thresholds_title">Temperature thresholds</string>
+    <string name="thermal_thresholds_summary">Adjust heat limits</string>
+    <string name="thermal_thresholds_subtitle">Tune each level of thermal limiting</string>
+    <string name="thermal_thresholds_values">%1$d°C · %2$d°C · %3$d°C</string>
+    <string name="thermal_thresholds_intro">Apply stronger thermal limits as the battery warms up while a selected app is active.</string>
+    <string name="thermal_warm_detail">Light thermal limiting</string>
+    <string name="thermal_high_detail">Medium thermal limiting</string>
+    <string name="thermal_critical_detail">Aggressive thermal limiting</string>
+    <string name="thermal_thresholds_order_note">Related levels adjust automatically to keep Warm below High and High below Critical.</string>
+    <string name="thermal_thresholds_reset">Restore defaults</string>
+    <string name="thermal_enable_first">Enable the thermal limiter in Device Extras to adjust these levels.</string>
+    <string name="thermal_limiter_apps_loading">Loading apps…</string>
+    <string name="thermal_limiter_apps_none">No apps selected</string>
+    <plurals name="thermal_limiter_apps_selected">
+        <item quantity="one">%1$d app selected</item>
+        <item quantity="other">%1$d apps selected</item>
+    </plurals>
+    <plurals name="thermal_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="touch_sampling_rate_tile_label">Touch rate</string>
     <string name="touch_sampling_rate_normal">Normal</string>
     <string name="touch_sampling_rate_240">240 Hz</string>
