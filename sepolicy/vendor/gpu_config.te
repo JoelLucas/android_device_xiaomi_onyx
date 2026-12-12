@@ -1,0 +1,12 @@
+# Adreno reads /data/vendor/gpu/qgl_config.txt for per-app GPU tuning.
+allow { appdomain -isolated_app_all -ephemeral_app } vendor_gpu_config_file:dir r_dir_perms;
+allow { appdomain -isolated_app_all -ephemeral_app } vendor_gpu_config_file:file r_file_perms;
+allow mediacodec vendor_gpu_config_file:dir r_dir_perms;
+allow mediacodec vendor_gpu_config_file:file r_file_perms;
+# Non-app coredomains cannot directly read /data/vendor files under Treble neverallows.
+dontaudit { bootanim surfaceflinger system_server zygote } vendor_gpu_config_file:dir r_dir_perms;
+dontaudit { bootanim surfaceflinger system_server zygote } vendor_gpu_config_file:file r_file_perms;
+allow hal_camera_default vendor_gpu_config_file:dir r_dir_perms;
+allow hal_camera_default vendor_gpu_config_file:file r_file_perms;
+allow { hal_graphics_allocator_default hal_graphics_composer_default } vendor_gpu_config_file:dir r_dir_perms;
+allow { hal_graphics_allocator_default hal_graphics_composer_default } vendor_gpu_config_file:file r_file_perms;

@@ -8,7 +8,7 @@ package com.xiaomi.settings.touch
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.xiaomi.settings.R
+import org.lineageos.settings.R
 
 /**
  * Quick Settings tile that cycles the standalone touch sampling rate:
