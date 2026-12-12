@@ -12,6 +12,8 @@
 package org.lineageos.settings.kernelmanager
 
 import java.io.File
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * CPU frequency / governor control.
@@ -36,6 +38,36 @@ object KernelManagerUtils {
         val cores: List<Int>,
         val label: String,
     )
+
+    /** Delta-based CPU utilization sample captured from /proc/stat. */
+    data class CpuStatSample(
+        val totalTime: Long,
+        val idleTime: Long,
+        val coreTimes: Map<Int, Pair<Long, Long>>,
+    ) {
+        fun overallUsageSince(prev: CpuStatSample?): Int? {
+            prev ?: return null
+            return computeUsagePercent(prev.totalTime, prev.idleTime, totalTime, idleTime)
+        }
+
+        fun coreUsageSince(prev: CpuStatSample?, cpu: Int): Int? {
+            val prevCore = prev?.coreTimes?.get(cpu) ?: return null
+            val curCore = coreTimes[cpu] ?: return null
+            return computeUsagePercent(prevCore.first, prevCore.second, curCore.first, curCore.second)
+        }
+    }
+
+    private data class ThermalZone(
+        val type: String,
+        val tempFile: File,
+    )
+
+    private const val PROC_STAT_PATH = "/proc/stat"
+    private const val THERMAL_DIR = "/sys/class/thermal"
+    private const val THERMAL_FALLBACK_TEMP = "$THERMAL_DIR/thermal_zone0/temp"
+
+    @Volatile
+    private var cachedCpuThermalZones: List<ThermalZone>? = null
 
     /**
      * Discover every cpufreq policy present on the device, ordered by policy number.
@@ -110,6 +142,133 @@ object KernelManagerUtils {
         return runCatching {
             readFile(CPU_BASE_PATH + cluster + SCALING_MAX_FREQ).trim()
         }.getOrDefault(getAvailableFrequencies(cluster)?.lastOrNull() ?: "0")
+    }
+
+    fun getCoreCurrentFreqKhz(cpu: Int): Long? {
+        val onlineFile = File("/sys/devices/system/cpu/cpu$cpu/online")
+        if (onlineFile.exists() && runCatching { onlineFile.readText().trim() != "1" }.getOrDefault(false)) {
+            return null
+        }
+        return readPositiveLong("/sys/devices/system/cpu/cpu$cpu/cpufreq/scaling_cur_freq")
+            ?: readPositiveLong("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_cur_freq")
+    }
+
+    fun getClusterCurrentFreqKhz(cluster: Cluster): Long? {
+        for (cpu in cluster.cores) {
+            getCoreCurrentFreqKhz(cpu)?.let { return it }
+        }
+        return readPositiveLong("$CPU_BASE_PATH${cluster.policy}/scaling_cur_freq")
+    }
+
+    fun sampleCpuStats(): CpuStatSample? {
+        val lines = runCatching { File(PROC_STAT_PATH).readLines() }.getOrNull() ?: return null
+        var total = 0L
+        var idle = 0L
+        val cores = mutableMapOf<Int, Pair<Long, Long>>()
+        for (line in lines) {
+            val parts = line.trim().split(Regex("\\s+"))
+            if (parts.size < 5) continue
+            val tag = parts[0]
+            if (tag == "cpu") {
+                val parsed = parseProcStatTimes(parts) ?: continue
+                total = parsed.first
+                idle = parsed.second
+            } else if (tag.startsWith("cpu")) {
+                val cpuIndex = tag.removePrefix("cpu").toIntOrNull() ?: continue
+                val parsed = parseProcStatTimes(parts) ?: continue
+                cores[cpuIndex] = parsed
+            }
+        }
+        return if (total > 0L) CpuStatSample(total, idle, cores) else null
+    }
+
+    fun getPeakCpuTempCelsius(): Double? {
+        val zones = getCpuThermalZones()
+        val cpuMax = zones.filter { it.type.startsWith("cpu-") }
+            .mapNotNull { parseThermalCelsius(it.tempFile) }
+            .maxOrNull()
+        if (cpuMax != null) return cpuMax
+        return zones.mapNotNull { parseThermalCelsius(it.tempFile) }.maxOrNull()
+            ?: parseThermalCelsius(File(THERMAL_FALLBACK_TEMP))
+    }
+
+    fun getClusterTempCelsius(cluster: Cluster): Double? {
+        val zones = getCpuThermalZones()
+        if (zones.isEmpty()) return null
+        val firstCore = cluster.cores.firstOrNull() ?: 0
+        val prefixes = when {
+            firstCore == 0 -> listOf("cpu-0-", "cpuss-0-")
+            cluster.cores.size == 1 -> listOf("cpu-2-", "cpu-1-")
+            else -> listOf("cpu-1-", "cpu-2-")
+        }
+        for (prefix in prefixes) {
+            val peak = zones.filter { it.type.startsWith(prefix) }
+                .mapNotNull { parseThermalCelsius(it.tempFile) }
+                .maxOrNull()
+            if (peak != null) return peak
+        }
+        return null
+    }
+
+    fun formatTempCelsius(tempCelsius: Double?): String? {
+        tempCelsius ?: return null
+        return String.format(Locale.US, "%.1f°C", tempCelsius)
+    }
+
+    private fun parseProcStatTimes(parts: List<String>): Pair<Long, Long>? {
+        val user = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+        val nice = parts.getOrNull(2)?.toLongOrNull() ?: 0L
+        val system = parts.getOrNull(3)?.toLongOrNull() ?: 0L
+        val idle = parts.getOrNull(4)?.toLongOrNull() ?: 0L
+        val iowait = parts.getOrNull(5)?.toLongOrNull() ?: 0L
+        val irq = parts.getOrNull(6)?.toLongOrNull() ?: 0L
+        val softirq = parts.getOrNull(7)?.toLongOrNull() ?: 0L
+        val steal = parts.getOrNull(8)?.toLongOrNull() ?: 0L
+        val total = user + nice + system + idle + iowait + irq + softirq + steal
+        return if (total > 0L) total to (idle + iowait) else null
+    }
+
+    private fun getCpuThermalZones(): List<ThermalZone> {
+        cachedCpuThermalZones?.let { return it }
+        val discovered = runCatching {
+            File(THERMAL_DIR)
+                .listFiles { f -> f.name.startsWith("thermal_zone") }
+                ?.mapNotNull { zoneDir ->
+                    val type = runCatching { File(zoneDir, "type").readText().trim() }.getOrNull()
+                    if (type != null && (type.startsWith("cpu-") || type.startsWith("cpuss-"))) {
+                        val tempFile = File(zoneDir, "temp")
+                        if (tempFile.exists()) ThermalZone(type, tempFile) else null
+                    } else {
+                        null
+                    }
+                }
+                ?.sortedBy { it.type }
+                .orEmpty()
+        }.getOrDefault(emptyList())
+        if (discovered.isNotEmpty()) {
+            cachedCpuThermalZones = discovered
+        }
+        return discovered
+    }
+
+    private fun parseThermalCelsius(tempFile: File): Double? {
+        val raw = runCatching { tempFile.readText().trim().toLongOrNull() }.getOrNull() ?: return null
+        if (raw <= 0L) return null
+        return when {
+            raw > 1000L -> raw / 1000.0
+            raw > 150L -> raw / 10.0
+            else -> raw.toDouble()
+        }
+    }
+
+    private fun readPositiveLong(path: String): Long? =
+        runCatching { File(path).readText().trim().toLongOrNull() }.getOrNull()?.takeIf { it > 0L }
+
+    private fun computeUsagePercent(prevTotal: Long, prevIdle: Long, total: Long, idle: Long): Int? {
+        val dTotal = total - prevTotal
+        val dIdle = idle - prevIdle
+        if (dTotal <= 0L) return null
+        return ((100.0 * (dTotal - dIdle) / dTotal).roundToInt()).coerceIn(0, 100)
     }
 
     fun setGovernor(governor: String) {

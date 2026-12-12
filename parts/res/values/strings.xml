@@ -101,6 +101,10 @@
     <string name="settings_applied">Settings applied successfully</string>
     <string name="settings_reset">Settings reset to default</string>
     <string name="kernel_value_unavailable">Unavailable</string>
+    <string name="cpu_usage_title">CPU Load</string>
+    <string name="cpu_temp_title">CPU Temp</string>
+    <string name="cpu_peak_freq_title">Peak Clock</string>
+    <string name="cpu_status_subtitle">Live SoC Telemetry</string>
 
     <!-- GPU Manager -->
     <string name="gpu_manager_title">GPU Manager</string>

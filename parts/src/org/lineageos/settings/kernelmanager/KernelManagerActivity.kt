@@ -26,6 +26,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +64,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -75,8 +78,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.lineageos.settings.R
@@ -139,6 +145,22 @@ fun KernelManagerScreen(
         visible = true
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.setTelemetryActive(true)
+                Lifecycle.Event.ON_STOP -> viewModel.setTelemetryActive(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.setTelemetryActive(false)
+        }
+    }
+
     Scaffold(
         topBar = {
             ExpressiveTopAppBar(
@@ -195,6 +217,16 @@ fun KernelManagerScreen(
             }
             item {
                 AnimatedEntrance(visible = visible, index = 0) {
+                    CpuInfoCard(
+                        usagePercent = state.cpuUsagePercent,
+                        tempCelsius = state.cpuTempCelsius,
+                        peakFreqKhz = state.peakFreqKhz,
+                    )
+                }
+            }
+
+            item {
+                AnimatedEntrance(visible = visible, index = 1) {
                     GovernorSelectionCard(
                         governors = state.availableGovernors,
                         currentGovernor = state.currentGovernor,
@@ -204,11 +236,13 @@ fun KernelManagerScreen(
             }
 
             itemsIndexed(state.clusters) { index, cluster ->
-                AnimatedEntrance(visible = visible, index = index + 1) {
+                AnimatedEntrance(visible = visible, index = index + 2) {
                     FrequencyClusterCard(
                         title = cluster.label,
                         availableFreqs = cluster.availableFreqs,
                         maxFreq = cluster.maxFreq,
+                        currentFreqKhz = cluster.currentFreqKhz,
+                        tempCelsius = cluster.tempCelsius,
                         iconContainerColor = if (index == 0) {
                             MaterialTheme.colorScheme.secondaryContainer
                         } else {
@@ -225,7 +259,7 @@ fun KernelManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = state.clusters.size + 1) {
+                AnimatedEntrance(visible = visible, index = state.clusters.size + 2) {
                     ActionCard(
                         title = "Reset to Defaults",
                         subtitle = "Restore original kernel configurations",
@@ -241,7 +275,7 @@ fun KernelManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = state.clusters.size + 2) {
+                AnimatedEntrance(visible = visible, index = state.clusters.size + 3) {
                     ModernSettingSwitch(
                         title = stringResource(R.string.apply_on_boot_title),
                         subtitle = stringResource(R.string.apply_on_boot_summary),
@@ -251,6 +285,103 @@ fun KernelManagerScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CpuInfoCard(
+    usagePercent: Int?,
+    tempCelsius: Double?,
+    peakFreqKhz: Long?,
+) {
+    val usageText = usagePercent?.let { "$it%" } ?: "--"
+    val tempText = KernelManagerUtils.formatTempCelsius(tempCelsius) ?: "--"
+    val freqText = peakFreqKhz?.let { formatFrequencyFromKHz(it.toString()) } ?: "--"
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .squishable(enabled = true, scaleDown = 0.985f),
+        shape = ExpressiveShapes.ShapeExtraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(rememberPolygonBadgeShape(ExpressivePolygonShapes.KernelPolygon))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Build,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.kernel_manager_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.cpu_status_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                thickness = 1.dp
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                CpuMetricColumn(stringResource(R.string.cpu_usage_title), usageText)
+                CpuMetricColumn(stringResource(R.string.cpu_temp_title), tempText)
+                CpuMetricColumn(stringResource(R.string.cpu_peak_freq_title), freqText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CpuMetricColumn(title: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        AnimatedContent(
+            targetState = value,
+            transitionSpec = {
+                (fadeIn(ExpressiveMotion.effectsFast()) + scaleIn(ExpressiveMotion.spatialFast(), initialScale = 0.94f))
+                    .togetherWith(fadeOut(ExpressiveMotion.effectsFast()))
+            },
+            label = "cpu_metric_anim"
+        ) { targetValue ->
+            Text(
+                text = targetValue,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -392,10 +523,17 @@ fun FrequencyClusterCard(
     title: String,
     availableFreqs: List<String>,
     maxFreq: String,
+    currentFreqKhz: Long? = null,
+    tempCelsius: Double? = null,
     iconContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     iconContentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     onMaxFreqSelected: (String) -> Unit
 ) {
+    val liveSummary = listOfNotNull(
+        currentFreqKhz?.let { formatFrequencyFromKHz(it.toString()) },
+        KernelManagerUtils.formatTempCelsius(tempCelsius),
+    ).joinToString(" · ")
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -424,11 +562,20 @@ fun FrequencyClusterCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (liveSummary.isNotEmpty()) {
+                        Text(
+                            text = liveSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(18.dp))

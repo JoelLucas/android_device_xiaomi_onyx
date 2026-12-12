@@ -30,9 +30,13 @@ allow parts_app sysfs_devices_system_cpu:dir search;
 allow parts_app sysfs_devices_system_cpu:file rw_file_perms;
 allow parts_app sysfs_devices_system_cpu:lnk_file read;
 
-# Thermal profiles via /sys/class/thermal/thermal_message/sconfig
-allow parts_app sysfs_thermal:dir search;
+# Thermal profiles via /sys/class/thermal/thermal_message/sconfig and live CPU thermal telemetry
+allow parts_app sysfs_thermal:dir r_dir_perms;
 allow parts_app sysfs_thermal:file rw_file_perms;
+allow parts_app sysfs_thermal:lnk_file r_file_perms;
+
+# Live CPU load telemetry (/proc/stat)
+allow parts_app proc_stat:file r_file_perms;
 
 # Suppress benign runtime/library probes during activity startup
 dontaudit parts_app incremental_prop:file read;
