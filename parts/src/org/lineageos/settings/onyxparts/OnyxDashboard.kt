@@ -207,8 +207,8 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                             modifier = Modifier.weight(1f)
                         )
                         HardwareEngineGridCard(
-                            feature = thermalEngine,
-                            polygon = ExpressivePolygonShapes.ThermalPolygon,
+                            feature = coreControl,
+                            polygon = ExpressivePolygonShapes.CoreControlPolygon,
                             shape = connectedGridShape(1),
                             modifier = Modifier.weight(1f)
                         )
@@ -219,14 +219,14 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         HardwareEngineGridCard(
-                            feature = coreControl,
-                            polygon = ExpressivePolygonShapes.CoreControlPolygon,
+                            feature = kernelManager,
+                            polygon = ExpressivePolygonShapes.KernelPolygon,
                             shape = connectedGridShape(2),
                             modifier = Modifier.weight(1f)
                         )
                         HardwareEngineGridCard(
-                            feature = kernelManager,
-                            polygon = ExpressivePolygonShapes.KernelPolygon,
+                            feature = thermalEngine,
+                            polygon = ExpressivePolygonShapes.ThermalPolygon,
                             shape = connectedGridShape(3),
                             modifier = Modifier.weight(1f)
                         )
