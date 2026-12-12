@@ -40,7 +40,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,11 +77,6 @@ fun ThermalScreen(
     var pendingBenchmarkLabel by rememberSaveable { mutableStateOf("") }
 
     val listState = rememberLazyListState()
-    val showTitle by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 80
-        }
-    }
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
 
@@ -90,7 +84,7 @@ fun ThermalScreen(
         topBar = {
             ExpressiveTopAppBar(
                 title = stringResource(R.string.thermal_title),
-                showTitle = showTitle,
+                showTitle = false,
                 onBack = onBackPressed,
                 actions = {
                     IconButton(
