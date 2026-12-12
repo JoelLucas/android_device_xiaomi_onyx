@@ -107,9 +107,12 @@ fun GpuManagerScreen(
     val scope = rememberCoroutineScope()
 
     var visible by remember { mutableStateOf(false) }
+    var entranceDone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(50)
         visible = true
+        delay(500)
+        entranceDone = true
     }
 
     Scaffold(
@@ -179,7 +182,7 @@ fun GpuManagerScreen(
                 )
             }
             item {
-                AnimatedEntrance(visible = visible, index = 0) {
+                AnimatedEntrance(visible = visible, index = 0, skipAnimation = entranceDone) {
                     GpuInfoCard(
                         model = uiState.gpuModel,
                         load = uiState.busyPercentage,
@@ -190,13 +193,13 @@ fun GpuManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 1) {
+                AnimatedEntrance(visible = visible, index = 1, skipAnimation = entranceDone) {
                     CategoryHeader(stringResource(R.string.gpu_settings_category))
                 }
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 2) {
+                AnimatedEntrance(visible = visible, index = 2, skipAnimation = entranceDone) {
                     GpuFrequenciesCard(
                         maxFreq = uiState.currentMaxFreq,
                         options = uiState.availableFrequencies,
@@ -206,13 +209,13 @@ fun GpuManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 3) {
+                AnimatedEntrance(visible = visible, index = 3, skipAnimation = entranceDone) {
                     CategoryHeader(stringResource(R.string.gpu_power_title))
                 }
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 4) {
+                AnimatedEntrance(visible = visible, index = 4, skipAnimation = entranceDone) {
                     ModernSettingSwitch(
                         title = stringResource(R.string.gpu_bus_split_title),
                         subtitle = stringResource(R.string.gpu_bus_split_summary),
@@ -224,7 +227,7 @@ fun GpuManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 5) {
+                AnimatedEntrance(visible = visible, index = 5, skipAnimation = entranceDone) {
                     ModernSettingSwitch(
                         title = stringResource(R.string.apply_on_boot_title),
                         subtitle = stringResource(R.string.apply_on_boot_summary),
@@ -236,13 +239,13 @@ fun GpuManagerScreen(
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 6) {
+                AnimatedEntrance(visible = visible, index = 6, skipAnimation = entranceDone) {
                     CategoryHeader(stringResource(R.string.gpu_thermal_title))
                 }
             }
 
             item {
-                AnimatedEntrance(visible = visible, index = 7) {
+                AnimatedEntrance(visible = visible, index = 7, skipAnimation = entranceDone) {
                     InfoItem(
                         title = stringResource(R.string.gpu_thermal_pwrlevel_title),
                         value = "Level ${uiState.thermalPowerLevel}",
@@ -255,7 +258,16 @@ fun GpuManagerScreen(
 }
 
 @Composable
-fun AnimatedEntrance(visible: Boolean, index: Int, content: @Composable () -> Unit) {
+fun AnimatedEntrance(
+    visible: Boolean,
+    index: Int,
+    skipAnimation: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    if (skipAnimation) {
+        content()
+        return
+    }
     var itemVisible by remember { mutableStateOf(false) }
     LaunchedEffect(visible) {
         if (visible) {

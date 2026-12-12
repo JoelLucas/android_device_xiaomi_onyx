@@ -140,9 +140,12 @@ fun KernelManagerScreen(
     val scope = rememberCoroutineScope()
 
     var visible by remember { mutableStateOf(false) }
+    var entranceDone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(50)
         visible = true
+        delay(500)
+        entranceDone = true
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -215,8 +218,8 @@ fun KernelManagerScreen(
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
-            item {
-                AnimatedEntrance(visible = visible, index = 0) {
+            item(key = "cpu_info") {
+                AnimatedEntrance(visible = visible, index = 0, skipAnimation = entranceDone) {
                     CpuInfoCard(
                         usagePercent = state.cpuUsagePercent,
                         tempCelsius = state.cpuTempCelsius,
@@ -225,8 +228,8 @@ fun KernelManagerScreen(
                 }
             }
 
-            item {
-                AnimatedEntrance(visible = visible, index = 1) {
+            item(key = "governor") {
+                AnimatedEntrance(visible = visible, index = 1, skipAnimation = entranceDone) {
                     GovernorSelectionCard(
                         governors = state.availableGovernors,
                         currentGovernor = state.currentGovernor,
@@ -235,8 +238,8 @@ fun KernelManagerScreen(
                 }
             }
 
-            itemsIndexed(state.clusters) { index, cluster ->
-                AnimatedEntrance(visible = visible, index = index + 2) {
+            itemsIndexed(state.clusters, key = { _, cluster -> cluster.policy }) { index, cluster ->
+                AnimatedEntrance(visible = visible, index = index + 2, skipAnimation = entranceDone) {
                     FrequencyClusterCard(
                         title = cluster.label,
                         availableFreqs = cluster.availableFreqs,
@@ -258,8 +261,8 @@ fun KernelManagerScreen(
                 }
             }
 
-            item {
-                AnimatedEntrance(visible = visible, index = state.clusters.size + 2) {
+            item(key = "reset_defaults") {
+                AnimatedEntrance(visible = visible, index = state.clusters.size + 2, skipAnimation = entranceDone) {
                     ActionCard(
                         title = "Reset to Defaults",
                         subtitle = "Restore original kernel configurations",
@@ -274,8 +277,8 @@ fun KernelManagerScreen(
                 }
             }
 
-            item {
-                AnimatedEntrance(visible = visible, index = state.clusters.size + 3) {
+            item(key = "apply_on_boot") {
+                AnimatedEntrance(visible = visible, index = state.clusters.size + 3, skipAnimation = entranceDone) {
                     ModernSettingSwitch(
                         title = stringResource(R.string.apply_on_boot_title),
                         subtitle = stringResource(R.string.apply_on_boot_summary),
@@ -387,7 +390,16 @@ private fun CpuMetricColumn(title: String, value: String) {
 }
 
 @Composable
-fun AnimatedEntrance(visible: Boolean, index: Int, content: @Composable () -> Unit) {
+fun AnimatedEntrance(
+    visible: Boolean,
+    index: Int,
+    skipAnimation: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    if (skipAnimation) {
+        content()
+        return
+    }
     var itemVisible by remember { mutableStateOf(false) }
     LaunchedEffect(visible) {
         if (visible) {
