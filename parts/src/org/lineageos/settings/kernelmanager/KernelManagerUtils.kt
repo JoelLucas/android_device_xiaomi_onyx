@@ -30,6 +30,8 @@ object KernelManagerUtils {
     private const val SCALING_MAX_FREQ = "/scaling_max_freq"
     private const val SCALING_AVAILABLE_GOVERNORS = "/scaling_available_governors"
     private const val SCALING_AVAILABLE_FREQUENCIES = "/scaling_available_frequencies"
+    private const val SCALING_BOOST_FREQUENCIES = "/scaling_boost_frequencies"
+    private const val BOOST = "/boost"
     private const val CPU_CPUFREQ_DIR = "/sys/devices/system/cpu/cpufreq"
 
     /** One CPU cluster: its policy number, member cores and a display label. */
@@ -126,10 +128,29 @@ object KernelManagerUtils {
     }
 
     fun getAvailableFrequencies(cluster: Int): List<String>? {
-        return runCatching {
+        val base = runCatching {
             readFile(CPU_BASE_PATH + cluster + SCALING_AVAILABLE_FREQUENCIES)
                 .trim().split(Regex("\\s+"))
-        }.getOrNull()
+                .filter { it.isNotEmpty() }
+        }.getOrNull() ?: return null
+
+        // Prime (policy7) exposes boost OPPs (3.01-3.21 GHz) via scaling_boost_frequencies.
+        val boostEnabled = runCatching {
+            readFile(CPU_BASE_PATH + cluster + BOOST).trim() != "0"
+        }.getOrDefault(true)
+        val boost = if (boostEnabled) {
+            runCatching {
+                readFile(CPU_BASE_PATH + cluster + SCALING_BOOST_FREQUENCIES)
+                    .trim().split(Regex("\\s+"))
+                    .filter { it.isNotEmpty() }
+            }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+
+        return (base + boost)
+            .distinct()
+            .sortedBy { it.toLongOrNull() ?: Long.MAX_VALUE }
     }
 
     fun getCurrentGovernor(cluster: Int): String {
