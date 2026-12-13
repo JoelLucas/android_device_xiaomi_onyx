@@ -234,7 +234,7 @@ fun CoreControlScreen(onBackPressed: () -> Unit) {
     val onlineCount = coreStates.values.count { it }
     val statusTelemetry = listOfNotNull(
         overallUsage?.let { "$it% Load" },
-        KernelManagerUtils.formatTempCelsius(cpuTempCelsius),
+        KernelManagerUtils.formatTempCelsius(cpuTempCelsius)?.let { "Temp $it" },
     ).joinToString(" · ")
 
     Scaffold(
@@ -304,14 +304,18 @@ fun CoreControlScreen(onBackPressed: () -> Unit) {
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = if (statusTelemetry.isNotEmpty()) {
-                                        "$onlineCount of $NUM_CORES Cores Active · $statusTelemetry"
-                                    } else {
-                                        "$onlineCount of $NUM_CORES Cores Active"
-                                    },
+                                    text = "$onlineCount of $NUM_CORES Cores Active",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (statusTelemetry.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = statusTelemetry,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
 
