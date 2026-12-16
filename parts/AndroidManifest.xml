@@ -93,7 +93,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Onyx Parts -->
+        <!-- F7 Hub -->
         <activity
             android:name=".onyxparts.OnyxPartsActivity"
             android:label="@string/onyx_parts_title"
@@ -124,26 +124,7 @@
             android:name=".deviceextras.DeviceExtrasActivity"
             android:label="@string/device_extras_title"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.android.settings.action.IA_SETTINGS" />
-            </intent-filter>
-            <meta-data
-                android:name="com.android.settings.category"
-                android:value="com.android.settings.category.ia.system" />
-            <meta-data
-                android:name="com.android.settings.title"
-                android:resource="@string/device_extras_title" />
-            <meta-data
-                android:name="com.android.settings.summary"
-                android:resource="@string/device_extras_summary" />
-            <meta-data
-                android:name="com.android.settings.icon"
-                android:resource="@drawable/ic_settings_device" />
-            <meta-data
-                android:name="com.android.settings.order"
-                android:value="-999999" />
-        </activity>
+            android:exported="false" />
 
         <!-- Display color mode service (onyx displayfeature HAL) -->
         <service

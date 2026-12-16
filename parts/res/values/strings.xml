@@ -17,7 +17,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
     <!-- Xiaomi Settings -->
-    <string name="app_title">Onyx Parts</string>
+    <string name="app_title">F7 Hub</string>
     <string name="tile_add">Add tile</string>
     <string name="tile_added">Tile added</string>
     <string name="tile_not_added">Tile not added</string>
@@ -126,11 +126,11 @@
     <string name="gpu_settings_category">GPU Settings</string>
     <string name="gpu_advanced_category">Advanced Settings</string>
 
-    <!-- Onyx Parts -->
-    <string name="onyx_parts_title">Onyx Parts</string>
+    <!-- F7 Hub -->
+    <string name="onyx_parts_title">F7 Hub</string>
     <string name="onyx_parts_summary">Hardware controls</string>
     <string name="onyx_parts_description">Adjust CPU, GPU, thermal, display, and speaker settings.</string>
-    <string name="onyx_dashboard_title">ONYX PARTS</string>
+    <string name="onyx_dashboard_title">F7 Hub</string>
     <string name="onyx_dashboard_subtitle">HARDWARE CONTROLS</string>
     <string name="onyx_hardware_engines">HARDWARE ENGINES</string>
     <string name="onyx_system_utilities">SYSTEM UTILITIES</string>

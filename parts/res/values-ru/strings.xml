@@ -5,7 +5,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
     <!-- Xiaomi Settings -->
-    <string name="app_title">Настройки Xiaomi</string>
+    <string name="app_title">F7 Hub</string>
     <string name="tile_add">Добавить плитку</string>
     <string name="tile_added">Плитка добавлена</string>
     <string name="tile_not_added">Не удалось добавить плитку</string>
