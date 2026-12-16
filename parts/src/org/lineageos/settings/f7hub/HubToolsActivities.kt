@@ -1,0 +1,316 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package org.lineageos.settings.f7hub
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SELinux
+import android.os.SystemProperties
+import android.provider.Settings
+import android.system.Os
+import android.widget.Toast
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.xiaomi.settings.touch.TouchSamplingRateController
+import java.io.File
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.lineageos.settings.PartsComposeActivity
+import org.lineageos.settings.R
+import org.lineageos.settings.ui.components.ExpressiveTopAppBar
+import org.lineageos.settings.ui.theme.ExpressiveTheme
+
+private val chargeUri = Uri.parse("content://dev.fakhrads.bypasscharging.control")
+
+abstract class HubToolActivity : PartsComposeActivity() {
+    protected var hubScreenStarted by mutableStateOf(false)
+        private set
+    protected abstract val titleRes: Int
+
+    @Composable
+    protected abstract fun Content()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            ExpressiveTheme {
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    topBar = {
+                        ExpressiveTopAppBar(
+                            title = stringResource(titleRes), showTitle = true, onBack = ::finish
+                        )
+                    }
+                ) { padding ->
+                    Column(
+                        Modifier.padding(padding).fillMaxWidth()
+                            .verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Content()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        hubScreenStarted = true
+    }
+
+    override fun onStop() {
+        hubScreenStarted = false
+        super.onStop()
+    }
+}
+
+class HubChargeActivity : HubToolActivity() {
+    override val titleRes = R.string.f7_charge_title
+
+    @Composable
+    override fun Content() {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var data by remember { mutableStateOf<ChargeSnapshot?>(null) }
+        var pending by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf(false) }
+
+        LaunchedEffect(hubScreenStarted, pending) {
+            if (!hubScreenStarted || pending) return@LaunchedEffect
+            while (true) {
+                data = withContext(Dispatchers.IO) { chargeSnapshot(context) }
+                delay(2500)
+            }
+        }
+
+        val state = data?.state
+        val active = state?.getBoolean("active") == true
+        val status = when {
+            data == null -> R.string.f7_loading
+            state == null -> R.string.f7_unavailable
+            !state.getBoolean("supported") -> R.string.f7_unsupported
+            state.getBoolean("holding") -> R.string.f7_bypass_holding
+            active -> R.string.f7_bypass_enabled
+            else -> R.string.f7_bypass_disabled
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.f7_bypass_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(status))
+            }
+            Switch(
+                checked = active,
+                enabled = hubScreenStarted && !pending && state?.getBoolean("supported") == true,
+                onCheckedChange = { checked ->
+                    pending = true
+                    error = false
+                    scope.launch {
+                        try {
+                            error = !withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val args = Bundle().apply { putBoolean("enabled", checked) }
+                                    context.contentResolver.call(chargeUri, "set_bypass", null, args)
+                                        ?.getBoolean("ok") == true
+                                }.getOrDefault(false)
+                            }
+                        } finally {
+                            pending = false
+                        }
+                    }
+                }
+            )
+        }
+        if (error) Text(stringResource(R.string.f7_charge_error), color = MaterialTheme.colorScheme.error)
+        val unknown = stringResource(R.string.f7_unavailable)
+        Text(stringResource(R.string.f7_temperature,
+            data?.temperature?.let { stringResource(R.string.f7_deg_c, it) } ?: unknown))
+        Text(stringResource(R.string.f7_current,
+            data?.current?.let { stringResource(R.string.f7_milliamps, it) } ?: unknown))
+        Text(stringResource(R.string.f7_current_note), style = MaterialTheme.typography.bodySmall)
+        Button({
+            val intent = Intent().setComponent(ComponentName(
+                "dev.fakhrads.bypasscharging", "dev.fakhrads.bypasscharging.MainActivity"
+            ))
+            runCatching { startActivity(intent) }.onFailure {
+                Toast.makeText(context, R.string.f7_charge_app_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }) { Text(stringResource(R.string.f7_charge_open)) }
+    }
+}
+
+private data class ChargeSnapshot(val state: Bundle?, val temperature: Double?, val current: Double?)
+
+private fun chargeSnapshot(context: Context): ChargeSnapshot {
+    val state = runCatching { context.contentResolver.call(chargeUri, "state", null, null) }
+        .getOrNull()?.takeIf { it.containsKey("supported") && it.containsKey("active") }
+    val temperature = runCatching {
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+            ?.takeUnless { it == Int.MIN_VALUE }?.div(10.0)
+    }.getOrNull()
+    val current = runCatching {
+        context.getSystemService(BatteryManager::class.java)
+            ?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+            ?.takeUnless { it == Long.MIN_VALUE }?.div(1000.0)
+    }.getOrNull()
+    return ChargeSnapshot(state, temperature, current)
+}
+
+class HubTouchActivity : HubToolActivity() {
+    override val titleRes = R.string.f7_touch_title
+
+    @Composable
+    override fun Content() {
+        val context = LocalContext.current
+        val resolver = context.contentResolver
+        val key = TouchSamplingRateController.SETTING_KEY
+        val normal = TouchSamplingRateController.RATE_NORMAL
+        var rate by remember { mutableStateOf(normal) }
+        var error by remember { mutableStateOf(false) }
+
+        fun read() = runCatching { Settings.System.getInt(resolver, key, normal) }.getOrNull()
+        DisposableEffect(resolver, hubScreenStarted) {
+            if (!hubScreenStarted) return@DisposableEffect onDispose { }
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    read()?.let { rate = it }
+                }
+            }
+            val observed = runCatching {
+                resolver.registerContentObserver(Settings.System.getUriFor(key), false, observer)
+            }.isSuccess
+            val value = read()
+            error = value == null
+            if (value != null) rate = value
+            onDispose { if (observed) resolver.unregisterContentObserver(observer) }
+        }
+
+        Text(stringResource(R.string.f7_touch_note))
+        Column(Modifier.selectableGroup()) {
+            listOf(
+                normal to R.string.touch_sampling_rate_normal,
+                TouchSamplingRateController.RATE_240 to R.string.touch_sampling_rate_240,
+                TouchSamplingRateController.RATE_480 to R.string.touch_sampling_rate_480,
+            ).forEach { (value, label) ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected = rate == value, role = Role.RadioButton) {
+                            val ok = runCatching { Settings.System.putInt(resolver, key, value) }
+                                .getOrDefault(false)
+                            error = !ok
+                            if (ok) read()?.let { rate = it }
+                        }.padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = rate == value, onClick = null)
+                    Text(stringResource(label))
+                }
+            }
+        }
+        if (error) Text(stringResource(R.string.f7_touch_error), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+class HubDiagnosticsActivity : HubToolActivity() {
+    override val titleRes = R.string.f7_diag_title
+
+    @Composable
+    override fun Content() {
+        val context = LocalContext.current
+        var report by remember { mutableStateOf("") }
+        LaunchedEffect(hubScreenStarted) {
+            if (hubScreenStarted) report = withContext(Dispatchers.IO) { diagnostics(context) }
+        }
+        SelectionContainer {
+            Text(report.ifBlank { stringResource(R.string.f7_loading) })
+        }
+        Button(
+            enabled = report.isNotBlank(),
+            onClick = {
+                context.getSystemService(ClipboardManager::class.java)
+                    ?.setPrimaryClip(ClipData.newPlainText("F7 Hub", report))
+            }
+        ) { Text(stringResource(R.string.f7_copy_diag)) }
+        Text(stringResource(R.string.f7_diag_note), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun diagnostics(context: Context): String = with(context) {
+    val unavailable = getString(R.string.f7_unavailable)
+    val rom = SystemProperties.get("ro.evolution.version").ifBlank { Build.DISPLAY }
+    val kernel = runCatching { Os.uname().release }.getOrDefault(unavailable)
+    val selinux = when {
+        !SELinux.isSELinuxEnabled() -> "Disabled"
+        SELinux.isSELinuxEnforced() -> "Enforcing"
+        else -> "Permissive"
+    }
+    val nodes = listOf(
+        "CPU policy0" to "/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq",
+        "CPU policy2" to "/sys/devices/system/cpu/cpufreq/policy2/scaling_max_freq",
+        "CPU policy5" to "/sys/devices/system/cpu/cpufreq/policy5/scaling_max_freq",
+        "CPU policy7" to "/sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq",
+        "GPU (devfreq)" to "/sys/class/kgsl/kgsl-3d0/devfreq/max_freq",
+        "GPU (max_gpuclk)" to "/sys/class/kgsl/kgsl-3d0/max_gpuclk",
+    )
+    buildString {
+        appendLine("F7 Hub")
+        appendLine("ROM: $rom")
+        appendLine("Android: ${Build.VERSION.RELEASE}")
+        appendLine("Kernel: $kernel")
+        appendLine("SELinux: $selinux")
+        appendLine()
+        nodes.forEach { (label, path) ->
+            val value = runCatching { File(path).readText().trim() }.getOrNull()
+                ?.takeIf { it.matches(Regex("[0-9]{1,15}")) } ?: unavailable
+            appendLine(String.format(Locale.ROOT, "%s: %s", label, value))
+        }
+    }.trimEnd()
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="f7_charge_title">Charging and battery</string>
+    <string name="f7_charge_summary">Bypass, battery temperature and current</string>
+    <string name="f7_touch_title">Touch sampling rate</string>
+    <string name="f7_touch_summary">Select Normal, 240 Hz or 480 Hz</string>
+    <string name="f7_diag_title">Diagnostics</string>
+    <string name="f7_diag_summary">ROM, kernel and CPU/GPU controls</string>
+    <string name="f7_loading">Reading…</string>
+    <string name="f7_unavailable">Unavailable</string>
+    <string name="f7_unsupported">Not supported on this build</string>
+    <string name="f7_bypass_title">Bypass charging</string>
+    <string name="f7_bypass_holding">Holding the battery charge</string>
+    <string name="f7_bypass_enabled">Enabled, not currently holding</string>
+    <string name="f7_bypass_disabled">Off</string>
+    <string name="f7_charge_error">Could not change bypass charging. Check the charging app.</string>
+    <string name="f7_temperature">Battery temperature: %1$s</string>
+    <string name="f7_current">Battery current: %1$s</string>
+    <string name="f7_deg_c">%1$.1f °C</string>
+    <string name="f7_milliamps">%1$+.0f mA</string>
+    <string name="f7_current_note">Positive means current into the battery; negative means discharge. This is not charger wattage.</string>
+    <string name="f7_charge_app_unavailable">Charging app unavailable</string>
+    <string name="f7_charge_open">Open charging settings</string>
+    <string name="f7_touch_note">Uses the same setting as the Quick Settings tile. The selection does not measure the actual touch rate.</string>
+    <string name="f7_touch_error">Could not read or save the touch setting.</string>
+    <string name="f7_copy_diag">Copy diagnostics</string>
+    <string name="f7_diag_note">Unavailable can mean the node is missing or this app cannot read it. No serial number or IMEI is included.</string>
+</resources>

@@ -36,6 +36,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <queries>
+        <package android:name="dev.fakhrads.bypasscharging" />
+    </queries>
+
     <protected-broadcast android:name="com.android.systemui.doze.pulse" />
 
     <uses-sdk
@@ -118,6 +122,21 @@
                 android:name="com.android.settings.order"
                 android:value="-1000000" />
         </activity>
+
+        <activity
+            android:name=".f7hub.HubChargeActivity"
+            android:label="@string/f7_charge_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubTouchActivity"
+            android:label="@string/f7_touch_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubDiagnosticsActivity"
+            android:label="@string/f7_diag_title"
+            android:exported="false" />
 
         <!-- Device Extras -->
         <activity

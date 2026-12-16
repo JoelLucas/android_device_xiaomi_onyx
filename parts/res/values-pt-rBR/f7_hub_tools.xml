@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="f7_charge_title">Carga e bateria</string>
+    <string name="f7_charge_summary">Bypass, temperatura e corrente da bateria</string>
+    <string name="f7_touch_title">Taxa de toque</string>
+    <string name="f7_touch_summary">Selecione Normal, 240 Hz ou 480 Hz</string>
+    <string name="f7_diag_title">Diagnóstico</string>
+    <string name="f7_diag_summary">ROM, kernel e controles de CPU/GPU</string>
+    <string name="f7_loading">Lendo…</string>
+    <string name="f7_unavailable">Indisponível</string>
+    <string name="f7_unsupported">Sem suporte nesta build</string>
+    <string name="f7_bypass_title">Bypass de carregamento</string>
+    <string name="f7_bypass_holding">Mantendo a carga da bateria</string>
+    <string name="f7_bypass_enabled">Ativado, mas sem segurar a carga agora</string>
+    <string name="f7_bypass_disabled">Desativado</string>
+    <string name="f7_charge_error">Não foi possível mudar o bypass. Confira no app de carregamento.</string>
+    <string name="f7_temperature">Temperatura da bateria: %1$s</string>
+    <string name="f7_current">Corrente da bateria: %1$s</string>
+    <string name="f7_deg_c">%1$.1f °C</string>
+    <string name="f7_milliamps">%1$+.0f mA</string>
+    <string name="f7_current_note">Valor positivo indica corrente entrando na bateria; negativo indica descarga. Não é a potência do carregador.</string>
+    <string name="f7_charge_app_unavailable">App de carregamento indisponível</string>
+    <string name="f7_charge_open">Abrir configurações de carga</string>
+    <string name="f7_touch_note">Usa a mesma configuração do botão nos Ajustes rápidos. A seleção não mede a taxa real de toque.</string>
+    <string name="f7_touch_error">Não foi possível ler ou salvar a configuração de toque.</string>
+    <string name="f7_copy_diag">Copiar diagnóstico</string>
+    <string name="f7_diag_note">Indisponível pode indicar que o controle não existe ou que o app não consegue lê-lo. O relatório não inclui IMEI nem número de série.</string>
+</resources>
