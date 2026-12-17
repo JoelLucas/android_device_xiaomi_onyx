@@ -77,7 +77,11 @@ import kotlinx.coroutines.launch
 import org.lineageos.settings.R
 import org.lineageos.settings.corecontrol.CoreControlActivity
 import org.lineageos.settings.deviceextras.DeviceExtrasActivity
+import org.lineageos.settings.f7hub.HubBatteryHealthActivity
 import org.lineageos.settings.f7hub.HubChargeActivity
+import org.lineageos.settings.f7hub.HubLiveMonitorActivity
+import org.lineageos.settings.f7hub.HubRefreshActivity
+import org.lineageos.settings.f7hub.HubZramActivity
 import org.lineageos.settings.f7hub.HubTouchActivity
 import org.lineageos.settings.f7hub.HubDiagnosticsActivity
 import org.lineageos.settings.gpumanager.GpuManagerActivity
@@ -151,6 +155,30 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                 context.getString(R.string.f7_touch_summary),
                 R.drawable.ic_touch_sampling,
                 HubTouchActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_battery_title),
+                context.getString(R.string.f7x_battery_summary),
+                R.drawable.ic_settings_device,
+                HubBatteryHealthActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_monitor_title),
+                context.getString(R.string.f7x_monitor_summary),
+                R.drawable.ic_cpu,
+                HubLiveMonitorActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_refresh_title),
+                context.getString(R.string.f7x_refresh_summary),
+                R.drawable.ic_saturation_tile,
+                HubRefreshActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_zram_title),
+                context.getString(R.string.f7x_zram_summary),
+                R.drawable.ic_kernel_manager,
+                HubZramActivity::class.java
             ),
             OnyxFeature(
                 context.getString(R.string.f7_diag_title),

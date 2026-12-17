@@ -8,6 +8,7 @@ package org.lineageos.settings
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import org.lineageos.settings.f7hub.HubRefreshCap
 
 /**
  * Drop per-app thermal profiles, limiter selections, and signer bindings when
@@ -20,5 +21,6 @@ class PackageRemovedReceiver : BroadcastReceiver() {
         val pkg = intent.data?.schemeSpecificPart ?: return
         if (pkg.isEmpty()) return
         PerAppProfiles.forget(context, pkg)
+        HubRefreshCap(context).saveRule(pkg, 0)
     }
 }

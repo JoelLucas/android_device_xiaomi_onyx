@@ -22,19 +22,15 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,12 +40,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import com.xiaomi.settings.touch.TouchSamplingRateController
 import java.io.File
 import java.util.Locale
@@ -59,7 +54,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.lineageos.settings.PartsComposeActivity
 import org.lineageos.settings.R
+import org.lineageos.settings.ui.components.ExpressivePageHeading
 import org.lineageos.settings.ui.components.ExpressiveTopAppBar
+import org.lineageos.settings.ui.components.ModernSettingSwitch
+import org.lineageos.settings.ui.components.connectedItemShape
 import org.lineageos.settings.ui.theme.ExpressiveTheme
 
 private val chargeUri = Uri.parse("content://dev.fakhrads.bypasscharging.control")
@@ -68,6 +66,8 @@ abstract class HubToolActivity : PartsComposeActivity() {
     protected var hubScreenStarted by mutableStateOf(false)
         private set
     protected abstract val titleRes: Int
+    protected abstract val summaryRes: Int
+    protected abstract val iconRes: Int
 
     @Composable
     protected abstract fun Content()
@@ -76,19 +76,31 @@ abstract class HubToolActivity : PartsComposeActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ExpressiveTheme {
+                val scrollState = rememberScrollState()
+                val title = stringResource(titleRes)
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     topBar = {
                         ExpressiveTopAppBar(
-                            title = stringResource(titleRes), showTitle = true, onBack = ::finish
+                            title = title, showTitle = scrollState.value > 120, onBack = ::finish
                         )
                     }
                 ) { padding ->
                     Column(
-                        Modifier.padding(padding).fillMaxWidth()
-                            .verticalScroll(rememberScrollState()).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        modifier = Modifier.fillMaxSize().padding(padding)
+                            .verticalScroll(scrollState)
+                            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+                        ExpressivePageHeading(
+                            title = title,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        )
+                        HubToolBanner(
+                            brand = stringResource(R.string.onyx_parts_title),
+                            description = stringResource(summaryRes),
+                            iconRes = iconRes,
+                        )
                         Content()
                     }
                 }
@@ -109,6 +121,8 @@ abstract class HubToolActivity : PartsComposeActivity() {
 
 class HubChargeActivity : HubToolActivity() {
     override val titleRes = R.string.f7_charge_title
+    override val summaryRes = R.string.f7_charge_summary
+    override val iconRes = R.drawable.ic_settings_device
 
     @Composable
     override fun Content() {
@@ -136,27 +150,50 @@ class HubChargeActivity : HubToolActivity() {
             active -> R.string.f7_bypass_enabled
             else -> R.string.f7_bypass_disabled
         }
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.f7_bypass_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(status))
+        ModernSettingSwitch(
+            title = stringResource(R.string.f7_bypass_title),
+            subtitle = stringResource(status),
+            checked = active,
+            enabled = hubScreenStarted && !pending && state?.getBoolean("supported") == true,
+            onCheckedChange = { checked ->
+                pending = true
+                error = false
+                scope.launch {
+                    try {
+                        error = !withContext(Dispatchers.IO) {
+                            runCatching {
+                                val args = Bundle().apply { putBoolean("enabled", checked) }
+                                context.contentResolver.call(chargeUri, "set_bypass", null, args)
+                                    ?.getBoolean("ok") == true
+                            }.getOrDefault(false)
+                        }
+                    } finally {
+                        pending = false
+                    }
+                }
             }
-            Switch(
-                checked = active,
-                enabled = hubScreenStarted && !pending && state?.getBoolean("supported") == true,
-                onCheckedChange = { checked ->
+        )
+        if (state?.getBoolean("limit_supported") == true) {
+            val limit = state.getBoolean("limit_enabled")
+            val watts = state.getInt("watts")
+            ModernSettingSwitch(
+                title = stringResource(R.string.f7x_charge_speed),
+                subtitle = if (limit) stringResource(R.string.f7x_charge_limited, watts)
+                    else stringResource(R.string.f7x_charge_stock),
+                checked = !limit,
+                enabled = hubScreenStarted && !pending && watts > 0,
+                onCheckedChange = { stock ->
                     pending = true
                     error = false
                     scope.launch {
                         try {
                             error = !withContext(Dispatchers.IO) {
                                 runCatching {
-                                    val args = Bundle().apply { putBoolean("enabled", checked) }
-                                    context.contentResolver.call(chargeUri, "set_bypass", null, args)
+                                    val args = Bundle().apply {
+                                        putBoolean("enabled", !stock)
+                                        putInt("watts", watts)
+                                    }
+                                    context.contentResolver.call(chargeUri, "set_limit", null, args)
                                         ?.getBoolean("ok") == true
                                 }.getOrDefault(false)
                             }
@@ -164,16 +201,23 @@ class HubChargeActivity : HubToolActivity() {
                             pending = false
                         }
                     }
-                }
+                },
             )
+            HubNote(stringResource(R.string.f7x_charge_note))
+        } else if (state != null) {
+            HubNote(stringResource(R.string.f7x_charge_speed_unavailable))
         }
         if (error) Text(stringResource(R.string.f7_charge_error), color = MaterialTheme.colorScheme.error)
         val unknown = stringResource(R.string.f7_unavailable)
-        Text(stringResource(R.string.f7_temperature,
-            data?.temperature?.let { stringResource(R.string.f7_deg_c, it) } ?: unknown))
-        Text(stringResource(R.string.f7_current,
-            data?.current?.let { stringResource(R.string.f7_milliamps, it) } ?: unknown))
-        Text(stringResource(R.string.f7_current_note), style = MaterialTheme.typography.bodySmall)
+        HubSurface {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.f7_temperature,
+                    data?.temperature?.let { stringResource(R.string.f7_deg_c, it) } ?: unknown))
+                Text(stringResource(R.string.f7_current,
+                    data?.current?.let { stringResource(R.string.f7_milliamps, it) } ?: unknown))
+            }
+        }
+        HubNote(stringResource(R.string.f7_current_note))
         Button({
             val intent = Intent().setComponent(ComponentName(
                 "dev.fakhrads.bypasscharging", "dev.fakhrads.bypasscharging.MainActivity"
@@ -205,6 +249,8 @@ private fun chargeSnapshot(context: Context): ChargeSnapshot {
 
 class HubTouchActivity : HubToolActivity() {
     override val titleRes = R.string.f7_touch_title
+    override val summaryRes = R.string.f7_touch_summary
+    override val iconRes = R.drawable.ic_touch_sampling
 
     @Composable
     override fun Content() {
@@ -232,26 +278,23 @@ class HubTouchActivity : HubToolActivity() {
             onDispose { if (observed) resolver.unregisterContentObserver(observer) }
         }
 
-        Text(stringResource(R.string.f7_touch_note))
-        Column(Modifier.selectableGroup()) {
-            listOf(
-                normal to R.string.touch_sampling_rate_normal,
-                TouchSamplingRateController.RATE_240 to R.string.touch_sampling_rate_240,
-                TouchSamplingRateController.RATE_480 to R.string.touch_sampling_rate_480,
-            ).forEach { (value, label) ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .selectable(selected = rate == value, role = Role.RadioButton) {
-                            val ok = runCatching { Settings.System.putInt(resolver, key, value) }
-                                .getOrDefault(false)
-                            error = !ok
-                            if (ok) read()?.let { rate = it }
-                        }.padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        HubNote(stringResource(R.string.f7_touch_note))
+        val choices = listOf(
+            normal to R.string.touch_sampling_rate_normal,
+            TouchSamplingRateController.RATE_240 to R.string.touch_sampling_rate_240,
+            TouchSamplingRateController.RATE_480 to R.string.touch_sampling_rate_480,
+        )
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            choices.forEachIndexed { index, (value, label) ->
+                HubChoiceRow(
+                    label = stringResource(label),
+                    selected = rate == value,
+                    shape = connectedItemShape(index, choices.size),
                 ) {
-                    RadioButton(selected = rate == value, onClick = null)
-                    Text(stringResource(label))
+                    val ok = runCatching { Settings.System.putInt(resolver, key, value) }
+                        .getOrDefault(false)
+                    error = !ok
+                    if (ok) read()?.let { rate = it }
                 }
             }
         }
@@ -261,6 +304,8 @@ class HubTouchActivity : HubToolActivity() {
 
 class HubDiagnosticsActivity : HubToolActivity() {
     override val titleRes = R.string.f7_diag_title
+    override val summaryRes = R.string.f7_diag_summary
+    override val iconRes = R.drawable.ic_scenes
 
     @Composable
     override fun Content() {
@@ -269,8 +314,14 @@ class HubDiagnosticsActivity : HubToolActivity() {
         LaunchedEffect(hubScreenStarted) {
             if (hubScreenStarted) report = withContext(Dispatchers.IO) { diagnostics(context) }
         }
-        SelectionContainer {
-            Text(report.ifBlank { stringResource(R.string.f7_loading) })
+        HubSurface {
+            SelectionContainer {
+                Text(
+                    report.ifBlank { stringResource(R.string.f7_loading) },
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                )
+            }
         }
         Button(
             enabled = report.isNotBlank(),
@@ -279,7 +330,7 @@ class HubDiagnosticsActivity : HubToolActivity() {
                     ?.setPrimaryClip(ClipData.newPlainText("F7 Hub", report))
             }
         ) { Text(stringResource(R.string.f7_copy_diag)) }
-        Text(stringResource(R.string.f7_diag_note), style = MaterialTheme.typography.bodySmall)
+        HubNote(stringResource(R.string.f7_diag_note))
     }
 }
 

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="f7x_battery_title">Saúde da bateria</string>
+    <string name="f7x_battery_summary">Ciclos, capacidade, tensão e potência da bateria</string>
+    <string name="f7x_monitor_title">Monitor ao vivo</string>
+    <string name="f7x_monitor_summary">Frequências da CPU e GPU e temperatura da bateria</string>
+    <string name="f7x_refresh_title">Taxa de atualização por app</string>
+    <string name="f7x_refresh_summary">Limite os Hz da tela em apps selecionados</string>
+    <string name="f7x_health">Saúde estimada</string>
+    <string name="f7x_cycles">Ciclos de carga</string>
+    <string name="f7x_full">Capacidade máxima reportada</string>
+    <string name="f7x_design">Capacidade de projeto</string>
+    <string name="f7x_voltage">Tensão</string>
+    <string name="f7x_power">Potência na bateria</string>
+    <string name="f7x_health_note">A saúde é estimada pela relação entre a capacidade máxima e a de projeto. A potência tem sinal e não é a potência de entrada do carregador.</string>
+    <string name="f7x_pct">%1$.1f%%</string>
+    <string name="f7x_mah">%1$.0f mAh</string>
+    <string name="f7x_volts">%1$.2f V</string>
+    <string name="f7x_watts">%1$.2f W</string>
+    <string name="f7x_mhz">%1$d MHz</string>
+    <string name="f7x_hz">%1$d Hz</string>
+    <string name="f7x_refresh_owner">Disponível apenas no perfil principal.</string>
+    <string name="f7x_refresh_unavailable">Nenhuma taxa alternativa foi informada para este modo da tela.</string>
+    <string name="f7x_refresh_note">É um teto, não uma taxa fixa. Não aumenta o limite do sistema nem passa por cima de um mínimo mais alto. O ajuste do sistema é restaurado ao sair do app ou bloquear a tela.</string>
+    <string name="f7x_search">Buscar apps</string>
+    <string name="f7x_system">Padrão do sistema</string>
+    <string name="f7x_no_apps">Nenhum app encontrado.</string>
+    <string name="f7x_more_apps">Use a busca para encontrar mais apps.</string>
+    <string name="f7x_app_rate">%1$s: %2$s</string>
+    <string name="f7x_zram_title">ZRAM</string>
+    <string name="f7x_zram_summary">Escolha o perfil de swap comprimida para o próximo boot</string>
+    <string name="f7x_zram_next">Próximo boot: %1$s</string>
+    <string name="f7x_zram_current">Tamanho configurado agora: %1$s</string>
+    <string name="f7x_zram_stock">Padrão da ROM</string>
+    <string name="f7x_zram_2g">2 GiB</string>
+    <string name="f7x_zram_4g">4 GiB</string>
+    <string name="f7x_zram_8g">8 GiB</string>
+    <string name="f7x_zram_16g">16 GiB</string>
+    <string name="f7x_zram_32g">32 GiB</string>
+    <string name="f7x_zram_64g">64 GiB</string>
+    <string name="f7x_zram_large_note">Perfis grandes de ZRAM são experimentais e não aumentam a RAM física.</string>
+    <string name="f7x_zram_off">Desativada</string>
+    <string name="f7x_zram_note">As mudanças valem depois de reiniciar. Reduzir ou desativar a ZRAM pode fazer os apps recarregarem mais vezes.</string>
+    <string name="f7x_zram_error">Não foi possível salvar o perfil de boot.</string>
+    <string name="f7x_gib">%1$.1f GiB</string>
+    <string name="f7x_charge_speed">Usar a velocidade normal de carga</string>
+    <string name="f7x_charge_limited">Limite do app: cerca de %1$d W</string>
+    <string name="f7x_charge_stock">Sem limite de potência do app</string>
+    <string name="f7x_charge_note">Volta à velocidade nativa, sem alterar a autenticação do carregador, o bypass nem as proteções térmicas.</string>
+    <string name="f7x_charge_speed_unavailable">O app de carregamento instalado não disponibilizou o controle de potência.</string>
+
+    <string name="f7x_zram_reboot_title">Reiniciar o sistema?</string>
+    <string name="f7x_zram_reboot_message">O perfil de ZRAM foi salvo. Reinicie agora para aplicar.</string>
+    <string name="f7x_zram_reboot_now">Reiniciar agora</string>
+    <string name="f7x_zram_reboot_later">Mais tarde</string>
+    <string name="f7x_zram_reboot_error">Não foi possível reiniciar. O perfil foi salvo; reinicie pelo menu de energia.</string>
+</resources>

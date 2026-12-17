@@ -582,6 +582,11 @@ KernelVersionA=${KernelVersionStr:0:1}
 KernelVersionB=${KernelVersionS%.*}
 
 function configure_zram_parameters() {
+    # Onyx selects its swap profile once via init.target.rc.
+    if [ "$(getprop ro.product.vendor.device)" = "onyx" ] ||
+       [ "$(getprop ro.product.device)" = "onyx" ]; then
+        return 0
+    fi
     MemTotalStr=`cat /proc/meminfo | grep MemTotal`
     MemTotal=${MemTotalStr:16:8}
 

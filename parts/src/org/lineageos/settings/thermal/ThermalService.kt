@@ -20,12 +20,14 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.view.Display
+import org.lineageos.settings.f7hub.HubRefreshCap
 import org.lineageos.settings.utils.Logging
 
 /** Service to monitor current top (foreground) app and set thermal profile accordingly. */
 class ThermalService : Service() {
 
     private lateinit var thermalUtils: ThermalUtils
+    private lateinit var refreshCap: HubRefreshCap
     private var powerManager: PowerManager? = null
     private var keyguardManager: KeyguardManager? = null
     private var displayManager: DisplayManager? = null
@@ -92,6 +94,7 @@ class ThermalService : Service() {
         Logging.d(TAG, "Creating service")
         super.onCreate()
         thermalUtils = ThermalUtils.getInstance(this)
+        refreshCap = HubRefreshCap(this)
         powerManager = getSystemService(PowerManager::class.java)
         keyguardManager = getSystemService(KeyguardManager::class.java)
         displayManager = getSystemService(DisplayManager::class.java)
@@ -101,6 +104,7 @@ class ThermalService : Service() {
     override fun onDestroy() {
         Logging.d(TAG, "Destroying service")
         unregisterListeners()
+        synchronized(stateLock) { refreshCap.sync(null) }
         super.onDestroy()
     }
 
@@ -206,7 +210,9 @@ class ThermalService : Service() {
     private fun isDeviceLocked(): Boolean = keyguardManager?.isKeyguardLocked ?: false
 
     private fun applyThermalProfileLocked() {
-        if (screenOn && defaultDisplayOn && !keyguardLocked) {
+        val active = screenOn && defaultDisplayOn && !keyguardLocked
+        refreshCap.sync(currentApp.takeIf { active })
+        if (active) {
             thermalUtils.setThermalProfile(currentApp)
         } else {
             thermalUtils.setDefaultThermalProfile()

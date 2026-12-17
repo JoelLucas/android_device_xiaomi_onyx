@@ -41,3 +41,9 @@ allow parts_app proc_stat:file r_file_perms;
 # Suppress benign runtime/library probes during activity startup
 dontaudit parts_app incremental_prop:file read;
 dontaudit parts_app proc_filesystems:file read;
+
+# Save only the selected boot profile, without granting sysfs writes.
+set_prop(parts_app, f7hub_zram_profile_prop)
+get_prop(vendor_init, f7hub_zram_profile_prop)
+allow parts_app sysfs_zram:dir search;
+allow parts_app sysfs_zram:file r_file_perms;

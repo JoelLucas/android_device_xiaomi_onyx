@@ -252,7 +252,13 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom \
-    $(LOCAL_PATH)/rootdir/etc/fstab.zram:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.2g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.2g \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.4g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.4g \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.8g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.8g \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.16g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.16g \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.32g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.32g \
+    $(LOCAL_PATH)/rootdir/etc/fstab.zram.64g:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zram.64g
 
 # IR
 PRODUCT_PACKAGES += \
@@ -604,3 +610,6 @@ PRODUCT_DEXPREOPT_SPEED_APPS += \
 
 # SurfaceFlinger
 TARGET_USE_ AOSP SURFACEFLINGER := true
+
+# Default F7 Hub ZRAM profile; persistent user selection takes precedence.
+PRODUCT_SYSTEM_EXT_PROPERTIES += persist.sys.f7hub.zram_profile=stock

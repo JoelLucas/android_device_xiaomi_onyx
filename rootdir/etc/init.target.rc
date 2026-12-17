@@ -164,8 +164,36 @@ service vendor.per_proxy /vendor/bin/pm-proxy
 on property:init.svc.vendor.per_mgr=running
     start vendor.per_proxy
 
+# Resolve profiles once per boot. Changing the setting in F7 Hub never disables live swap.
 on property:sys.boot_completed=1
+    trigger f7hub_zram_boot
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=stock
     swapon_all /vendor/etc/fstab.zram
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=2g
+    swapon_all /vendor/etc/fstab.zram.2g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=4g
+    swapon_all /vendor/etc/fstab.zram.4g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=8g
+    swapon_all /vendor/etc/fstab.zram.8g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=16g
+    swapon_all /vendor/etc/fstab.zram.16g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=32g
+    swapon_all /vendor/etc/fstab.zram.32g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=64g
+    swapon_all /vendor/etc/fstab.zram.64g
     write /proc/sys/vm/swappiness 100
 
 on property:sys.shutdown.requested=*
