@@ -1,0 +1,3 @@
+
+# F7 Hub boot-only ZRAM selection.
+system_restricted_prop(f7hub_zram_profile_prop)

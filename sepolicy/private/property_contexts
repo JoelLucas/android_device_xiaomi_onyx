@@ -1,2 +1,4 @@
 # Hardware
 ro.hardware.chipname           u:object_r:exported_default_prop:s0
+
+persist.sys.f7hub.zram_profile u:object_r:f7hub_zram_profile_prop:s0 exact enum stock 2g 4g 8g 16g 32g 64g off

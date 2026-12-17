@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
@@ -62,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +79,11 @@ import kotlinx.coroutines.launch
 import org.lineageos.settings.R
 import org.lineageos.settings.corecontrol.CoreControlActivity
 import org.lineageos.settings.deviceextras.DeviceExtrasActivity
+import org.lineageos.settings.f7hub.HubBatteryHealthActivity
 import org.lineageos.settings.f7hub.HubChargeActivity
+import org.lineageos.settings.f7hub.HubLiveMonitorActivity
+import org.lineageos.settings.f7hub.HubRefreshActivity
+import org.lineageos.settings.f7hub.HubZramActivity
 import org.lineageos.settings.f7hub.HubTouchActivity
 import org.lineageos.settings.f7hub.HubDiagnosticsActivity
 import org.lineageos.settings.gpumanager.GpuManagerActivity
@@ -153,6 +159,30 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                 HubTouchActivity::class.java
             ),
             OnyxFeature(
+                context.getString(R.string.f7x_battery_title),
+                context.getString(R.string.f7x_battery_summary),
+                R.drawable.ic_settings_device,
+                HubBatteryHealthActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_monitor_title),
+                context.getString(R.string.f7x_monitor_summary),
+                R.drawable.ic_cpu,
+                HubLiveMonitorActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_refresh_title),
+                context.getString(R.string.f7x_refresh_summary),
+                R.drawable.ic_saturation_tile,
+                HubRefreshActivity::class.java
+            ),
+            OnyxFeature(
+                context.getString(R.string.f7x_zram_title),
+                context.getString(R.string.f7x_zram_summary),
+                R.drawable.ic_kernel_manager,
+                HubZramActivity::class.java
+            ),
+            OnyxFeature(
                 context.getString(R.string.f7_diag_title),
                 context.getString(R.string.f7_diag_summary),
                 R.drawable.ic_scenes,
@@ -183,9 +213,27 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
         Scaffold(
             topBar = {
                 ExpressiveTopAppBar(
-                    title = stringResource(R.string.onyx_parts_title),
-                    showTitle = scrollState.value > 120,
-                    onBack = onBackPressed
+                    title = "F7 Hub",
+                    showTitle = true,
+                    onBack = onBackPressed,
+                    actions = {
+                        Surface(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(36.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFFF6900)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "mi",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
                 )
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -198,82 +246,31 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                ExpressivePageHeading(
-                    title = stringResource(R.string.onyx_parts_title),
-                    subtitle = stringResource(R.string.onyx_parts_summary),
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                )
-
-                HeroBanner(scrollValue = scrollState.value)
-
-                Text(
-                    text = stringResource(R.string.onyx_hardware_engines),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-                )
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        HardwareEngineGridCard(
-                            feature = gpuManager,
-                            polygon = ExpressivePolygonShapes.GpuPolygon,
-                            shape = connectedGridShape(0),
-                            modifier = Modifier.weight(1f)
-                        )
-                        HardwareEngineGridCard(
-                            feature = coreControl,
-                            polygon = ExpressivePolygonShapes.CoreControlPolygon,
-                            shape = connectedGridShape(1),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        HardwareEngineGridCard(
-                            feature = kernelManager,
-                            polygon = ExpressivePolygonShapes.KernelPolygon,
-                            shape = connectedGridShape(2),
-                            modifier = Modifier.weight(1f)
-                        )
-                        HardwareEngineGridCard(
-                            feature = thermalEngine,
-                            polygon = ExpressivePolygonShapes.ThermalPolygon,
-                            shape = connectedGridShape(3),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                Text(
-                    text = stringResource(R.string.onyx_system_utilities),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-                )
+                val allFeatures = listOf(
+                    gpuManager,
+                    coreControl,
+                    kernelManager,
+                    thermalEngine
+                ) + utilities
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    utilities.forEachIndexed { index, util ->
+                    allFeatures.forEachIndexed { index, feature ->
                         ModernSettingActionRow(
-                            title = util.title,
-                            summary = util.summary,
-                            iconPainter = painterResource(id = util.iconRes),
-                            shape = connectedItemShape(index, utilities.size),
-                            modifier = Modifier.squishable(enabled = true, scaleDown = 0.985f),
+                            title = feature.title,
+                            summary = feature.summary,
+                            iconPainter = painterResource(feature.iconRes),
+                            shape = connectedItemShape(index, allFeatures.size),
+                            modifier = Modifier.squishable(
+                                enabled = true,
+                                scaleDown = 0.985f
+                            ),
                             onClick = {
-                                context.startActivity(Intent(context, util.activityClass))
+                                context.startActivity(
+                                    Intent(context, feature.activityClass)
+                                )
                             }
                         )
                     }

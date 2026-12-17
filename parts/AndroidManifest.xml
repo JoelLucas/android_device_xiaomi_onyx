@@ -23,6 +23,7 @@
     android:sharedUserId="android.uid.system">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REBOOT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.GET_TASKS" />
     <uses-permission android:name="android.permission.REAL_GET_TASKS" />
@@ -136,6 +137,26 @@
         <activity
             android:name=".f7hub.HubDiagnosticsActivity"
             android:label="@string/f7_diag_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubBatteryHealthActivity"
+            android:label="@string/f7x_battery_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubLiveMonitorActivity"
+            android:label="@string/f7x_monitor_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubRefreshActivity"
+            android:label="@string/f7x_refresh_title"
+            android:exported="false" />
+
+        <activity
+            android:name=".f7hub.HubZramActivity"
+            android:label="@string/f7x_zram_title"
             android:exported="false" />
 
         <!-- Device Extras -->

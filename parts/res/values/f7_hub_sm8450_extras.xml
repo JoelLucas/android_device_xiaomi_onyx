@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="f7x_battery_title">Battery health</string>
+    <string name="f7x_battery_summary">Cycles, capacity, voltage and battery power</string>
+    <string name="f7x_monitor_title">Live monitor</string>
+    <string name="f7x_monitor_summary">CPU and GPU clocks and battery temperature</string>
+    <string name="f7x_refresh_title">Refresh rate per app</string>
+    <string name="f7x_refresh_summary">Limit display Hz for selected apps</string>
+    <string name="f7x_health">Estimated health</string>
+    <string name="f7x_cycles">Charge cycles</string>
+    <string name="f7x_full">Reported full capacity</string>
+    <string name="f7x_design">Design capacity</string>
+    <string name="f7x_voltage">Voltage</string>
+    <string name="f7x_power">Battery power</string>
+    <string name="f7x_health_note">Health is an estimate from full and design capacity. Battery power is signed and is not charger input power.</string>
+    <string name="f7x_pct">%1$.1f%%</string>
+    <string name="f7x_mah">%1$.0f mAh</string>
+    <string name="f7x_volts">%1$.2f V</string>
+    <string name="f7x_watts">%1$.2f W</string>
+    <string name="f7x_mhz">%1$d MHz</string>
+    <string name="f7x_hz">%1$d Hz</string>
+    <string name="f7x_refresh_owner">Available in the main user profile only.</string>
+    <string name="f7x_refresh_unavailable">No alternate refresh rate was reported for this display mode.</string>
+    <string name="f7x_refresh_note">This is a ceiling, not a fixed refresh rate. It does not raise the system limit or override a higher system minimum. The system setting is restored when you leave the app or lock the screen.</string>
+    <string name="f7x_search">Search apps</string>
+    <string name="f7x_system">System default</string>
+    <string name="f7x_no_apps">No matching apps.</string>
+    <string name="f7x_more_apps">Search to see more apps.</string>
+    <string name="f7x_app_rate">%1$s: %2$s</string>
+    <string name="f7x_zram_title">ZRAM</string>
+    <string name="f7x_zram_summary">Select the compressed swap profile for next boot</string>
+    <string name="f7x_zram_next">Next boot: %1$s</string>
+    <string name="f7x_zram_current">Current configured size: %1$s</string>
+    <string name="f7x_zram_stock">ROM default</string>
+    <string name="f7x_zram_2g">2 GiB</string>
+    <string name="f7x_zram_4g">4 GiB</string>
+    <string name="f7x_zram_8g">8 GiB</string>
+    <string name="f7x_zram_16g">16 GiB</string>
+    <string name="f7x_zram_32g">32 GiB</string>
+    <string name="f7x_zram_64g">64 GiB</string>
+    <string name="f7x_zram_large_note">Large ZRAM profiles are experimental and do not add physical RAM.</string>
+    <string name="f7x_zram_off">Off</string>
+    <string name="f7x_zram_note">Changes take effect after reboot. Smaller sizes or turning off ZRAM may make apps reload more often.</string>
+    <string name="f7x_zram_error">The boot profile could not be saved.</string>
+    <string name="f7x_gib">%1$.1f GiB</string>
+    <string name="f7x_charge_speed">Use the normal charging speed</string>
+    <string name="f7x_charge_limited">App limit: approximately %1$d W</string>
+    <string name="f7x_charge_stock">No user power limit</string>
+    <string name="f7x_charge_note">Restores native charging speed, without changing charger authentication, bypass, or thermal protections.</string>
+    <string name="f7x_charge_speed_unavailable">The installed charging app did not expose power control.</string>
+
+    <string name="f7x_zram_reboot_title">Restart system?</string>
+    <string name="f7x_zram_reboot_message">The selected ZRAM profile was saved. Restart now to apply it.</string>
+    <string name="f7x_zram_reboot_now">Restart now</string>
+    <string name="f7x_zram_reboot_later">Later</string>
+    <string name="f7x_zram_reboot_error">Could not restart. The profile was saved; you can restart from the power menu.</string>
+</resources>
