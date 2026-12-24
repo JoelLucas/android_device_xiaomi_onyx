@@ -41,8 +41,15 @@ def lib_fixup_vendor_suffix(lib: str, partition: str, *args, **kwargs):
     return f'{lib}_{partition}' if partition == 'vendor' else None
 
 
+def lib_fixup_system_suffix(lib: str, partition: str, *args, **kwargs):
+    return f'{lib}_system' if partition in ['system', 'system_ext', 'product'] else None
+
+
 lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
+    (
+        'libaudiofoundation',
+    ): lib_fixup_system_suffix,
     (
         'vendor.qti.diaghal-V1-ndk',
         'vendor.qti.diaghal@1.0',
@@ -263,7 +270,7 @@ blob_fixups: blob_fixups_user_type = {
     'system_ext/lib64/libwfdservice.so': blob_fixup()
         .replace_needed(
             'android.media.audio.common.types-V4-cpp.so',
-            'android.media.audio.common.types-V5-cpp.so'
+            'android.media.audio.common.types-V6-cpp.so'
     ),
     'vendor/bin/system_dlkm_modprobe.sh': blob_fixup()
         .regex_replace(
