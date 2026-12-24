@@ -137,3 +137,34 @@ PY
 
 onyx_disable_duck_rkp || echo "[onyx] WARNING: DuckRKP was not disabled" >&2
 unset -f onyx_disable_duck_rkp
+
+# Fix SnapAlloc compilation with newer libc++ toolchains.
+onyx_apply_snapalloc_atomic_fix() {
+    local top header
+    top="$(gettop)" || return 0
+    header="$top/hardware/qcom-caf/sm8750/display/core/snapalloc/SnapAllocCore.h"
+
+    [[ -f "$header" ]] || return 0
+    grep -q 'std::atomic' "$header" || return 0
+    if grep -qE '^[[:space:]]*#[[:space:]]*include[[:space:]]*<atomic>' "$header"; then
+        return 0
+    fi
+
+    python3 - "$header" <<'ONYX_ATOMIC_PY'
+import re
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+s = p.read_text()
+s, n = re.subn(r'(?m)^#include', '#include <atomic>\n#include', s, count=1)
+if n == 1:
+    p.write_text(s)
+    print('[onyx] SnapAlloc atomic header fix applied')
+else:
+    print('[onyx] SnapAlloc header incompatible; skipping')
+ONYX_ATOMIC_PY
+    return 0
+}
+
+onyx_apply_snapalloc_atomic_fix
+unset -f onyx_apply_snapalloc_atomic_fix
