@@ -12,7 +12,11 @@
 
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <bitset>
+#include <chrono>
+#include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <thread>
 
 #include <display/drm/mi_disp.h>

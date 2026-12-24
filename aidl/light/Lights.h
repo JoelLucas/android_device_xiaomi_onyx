@@ -10,6 +10,7 @@
 
 #include <aidl/android/hardware/light/BnLights.h>
 #include <mutex>
+#include <vector>
 
 namespace aidl {
 namespace android {

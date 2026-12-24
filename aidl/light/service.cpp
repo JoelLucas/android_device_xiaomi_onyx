@@ -13,6 +13,9 @@
 #include <android/binder_process.h>
 #include <unistd.h>
 #include <chrono>
+#include <cstdlib>
+#include <memory>
+#include <string>
 #include <thread>
 
 using ::aidl::android::hardware::light::Lights;
