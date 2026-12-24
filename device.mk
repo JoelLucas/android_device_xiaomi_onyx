@@ -275,7 +275,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.authsecret-service.nxp \
     android.hardware.security.keymint3-service.strongbox.nxp \
-    android.hardware.weaver-service.nxp
+    android.hardware.weaver2-service.nxp
 
 PRODUCT_PACKAGES += \
     android.hardware.hardware_keystore_V3.xml
