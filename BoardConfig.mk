@@ -95,7 +95,6 @@ TARGET_KERNEL_ADDITIONAL_FLAGS := TARGET_PRODUCT=$(PRODUCT_DEVICE)
 TARGET_KERNEL_SOURCE := kernel/xiaomi/sm8735
 TARGET_KERNEL_CONFIG := \
     gki_defconfig \
-    vendor/custom.config \
     vendor/sun_perf.config \
     vendor/onyx_perf.config \
 
@@ -116,13 +115,16 @@ BOARD_BOOTCONFIG := \
     androidboot.vendor.qspa=true
 
 # Kernel modules
-first_stage_modules := $(strip $(shell sed 's/#.*$$//;/^$$/d' $(TARGET_KERNEL_SOURCE)/modules.list.msm.sun $(DEVICE_PATH)/modules/modules.list.first_stage))
-second_stage_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.second_stage))
-vendor_dlkm_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.vendor_dlkm))
+kernel_unavailable_modules := $(strip $(shell sed 's/#.*$$//;/^$$/d' $(TARGET_KERNEL_SOURCE)/modules.list.unavailable))
+kernel_unavailable_modules += dcvs_boost.ko
+
+first_stage_modules := $(filter-out $(kernel_unavailable_modules),$(strip $(shell sed 's/#.*$$//;/^$$/d' $(TARGET_KERNEL_SOURCE)/modules.list.msm.sun $(DEVICE_PATH)/modules/modules.list.first_stage)))
+second_stage_modules := $(filter-out $(kernel_unavailable_modules),$(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.second_stage)))
+vendor_dlkm_modules := $(filter-out $(kernel_unavailable_modules),$(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.vendor_dlkm)))
 
 bzl-modules = $(shell sed -n '$(foreach b,$(1),/^$(b)/,/^]/p;)' $(TARGET_KERNEL_SOURCE)/modules.bzl | sed -n 's,^[[:space:]]*".*/\([^"]*\)".*,\1,p')
-gki_modules := $(strip $(call bzl-modules,_COMMON_GKI _ARM64_GKI))
-kunit_modules := $(strip $(call bzl-modules,_KUNIT_FRAMEWORK _KUNIT_COMMON _KUNIT_CLK))
+gki_modules := $(filter-out $(kernel_unavailable_modules),$(strip $(call bzl-modules,_COMMON_GKI _ARM64_GKI)))
+kunit_modules := $(filter-out $(kernel_unavailable_modules),$(strip $(call bzl-modules,_KUNIT_FRAMEWORK _KUNIT_COMMON _KUNIT_CLK)))
 
 BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(gki_modules)
 BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(TARGET_KERNEL_SOURCE)/modules.vendor_blocklist.msm.sun
