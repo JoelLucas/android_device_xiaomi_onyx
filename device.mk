@@ -563,8 +563,8 @@ $(call inherit-product, vendor/xiaomi/onyx/onyx-vendor.mk)
 # lineage-priv
 -include vendor/lineage-priv/keys/keys.mk)
 
-# Vendor MiuiCamera
-$(call inherit-product-if-exists, device/xiaomi/onyx-miuicamera/device.mk)
+# Leica Camera
+$(call inherit-product-if-exists, vendor/xiaomi/onyx-leicacamera/onyx-leicacamera-vendor.mk)
 
 # Enable DM file pre-opting to reduce first boot time
 PRODUCT_DEX_PREOPT_GENERATE_DM_FILES := true
