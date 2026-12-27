@@ -114,6 +114,22 @@ ifneq ($(onyx_vintf_ready),true)
 $(error Onyx: Xing_Perf VINTF fix missing or incompatible. Run source build/envsetup.sh and check the Onyx messages before building)
 endif
 onyx_vintf_ready :=
+# The full DroidSpaces profile is a deliberate, product-specific GKI deviation.
+# Keep the standard compatibility matrix when the experimental kernel is absent.
+onyx_droidspaces_full := $(shell \
+    grep -qx 'CONFIG_SYSVIPC=y' $(TARGET_KERNEL_SOURCE)/arch/arm64/configs/gki_defconfig && \
+    grep -qx 'CONFIG_IP6_NF_NAT=y' $(TARGET_KERNEL_SOURCE)/arch/arm64/configs/gki_defconfig && echo true)
+ifeq ($(onyx_droidspaces_full),true)
+onyx_droidspaces_matrix_ready := $(shell git -C kernel/configs apply --reverse --check $(abspath $(DEVICE_PATH)/patches/0004-Select-experimental-DroidSpaces-kernel-requirements.patch) >/dev/null 2>&1 && \
+    grep -qx '# CONFIG_SYSVIPC is not set' kernel/configs/b/android-6.12/android-base.config && \
+    grep -qx '# CONFIG_IP6_NF_NAT is not set' kernel/configs/b/android-6.12/android-base.config && echo true)
+ifneq ($(onyx_droidspaces_matrix_ready),true)
+$(error Onyx: Experimental DroidSpaces VINTF matrix missing or incompatible. Run source build/envsetup.sh)
+endif
+$(call soong_config_set,onyx,droidspaces,true)
+onyx_droidspaces_matrix_ready :=
+endif
+onyx_droidspaces_full :=
 endif
 onyx_xing_perf_612 :=
 

@@ -203,6 +203,46 @@ onyx_apply_xing_perf_vintf_patch() {
 onyx_apply_xing_perf_vintf_patch || echo "[onyx] WARNING: Check kernel FCM before building" >&2
 unset -f onyx_apply_xing_perf_vintf_patch
 
+# Install the product-selectable matrix for the full DroidSpaces experiment.
+# The upstream base config is never changed; other products use it unchanged.
+onyx_apply_droidspaces_vintf_patch() {
+    local top kernel configs patch base
+    top="$(gettop)" || return 0
+    kernel="$top/kernel/xiaomi/sm8735"
+    configs="$top/kernel/configs"
+    patch="$top/device/xiaomi/onyx/patches/0004-Select-experimental-DroidSpaces-kernel-requirements.patch"
+    base="$configs/b/android-6.12/android-base.config"
+
+    [[ -f "$kernel/Makefile" ]] || return 0
+    grep -qx 'VERSION = 6' "$kernel/Makefile" &&
+        grep -qx 'PATCHLEVEL = 12' "$kernel/Makefile" &&
+        grep -qx 'SUBLEVEL = 123' "$kernel/Makefile" &&
+        grep -qx 'CONFIG_LOCALVERSION="-Xing_Perf"' "$kernel/arch/arm64/configs/vendor/onyx_perf.config" &&
+        grep -qx 'CONFIG_SYSVIPC=y' "$kernel/arch/arm64/configs/gki_defconfig" &&
+        grep -qx 'CONFIG_IP6_NF_NAT=y' "$kernel/arch/arm64/configs/gki_defconfig" || return 0
+
+    if [[ ! -s "$patch" || ! -f "$base" ]] ||
+        ! grep -qx '# CONFIG_SYSVIPC is not set' "$base" ||
+        ! grep -qx '# CONFIG_IP6_NF_NAT is not set' "$base"; then
+        echo "[onyx] ERROR: Experimental DroidSpaces matrix source incompatible" >&2
+        return 1
+    fi
+
+    if git -C "$configs" apply --reverse --check "$patch" 2>/dev/null; then
+        echo "[onyx] Experimental DroidSpaces matrix already available"
+    elif git -C "$configs" apply --check "$patch" 2>/dev/null; then
+        git -C "$configs" apply "$patch" || return 1
+        echo "[onyx] Experimental DroidSpaces matrix installed for Onyx only"
+    else
+        echo "[onyx] ERROR: Experimental DroidSpaces matrix patch incompatible" >&2
+        return 1
+    fi
+    git -C "$configs" apply --reverse --check "$patch"
+}
+
+onyx_apply_droidspaces_vintf_patch || echo "[onyx] WARNING: Check DroidSpaces matrix before building" >&2
+unset -f onyx_apply_droidspaces_vintf_patch
+
 # A fresh clone does not populate the pinned KernelSU Next gitlink.
 # Never change an already checked-out submodule or switch its revision.
 onyx_init_kernelsu_next() {
