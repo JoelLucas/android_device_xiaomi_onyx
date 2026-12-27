@@ -206,11 +206,12 @@ unset -f onyx_apply_xing_perf_vintf_patch
 # Install the product-selectable matrix for the full DroidSpaces experiment.
 # The upstream base config is never changed; other products use it unchanged.
 onyx_apply_droidspaces_vintf_patch() {
-    local top kernel configs patch base
+    local top kernel configs patch base migration
     top="$(gettop)" || return 0
     kernel="$top/kernel/xiaomi/sm8735"
     configs="$top/kernel/configs"
     patch="$top/device/xiaomi/onyx/patches/0004-Select-experimental-DroidSpaces-kernel-requirements.patch"
+    migration="$top/device/xiaomi/onyx/patches/0004a-Migrate-DroidSpaces-matrix-genrule.patch"
     base="$configs/b/android-6.12/android-base.config"
 
     [[ -f "$kernel/Makefile" ]] || return 0
@@ -233,6 +234,9 @@ onyx_apply_droidspaces_vintf_patch() {
     elif git -C "$configs" apply --check "$patch" 2>/dev/null; then
         git -C "$configs" apply "$patch" || return 1
         echo "[onyx] Experimental DroidSpaces matrix installed for Onyx only"
+    elif [[ -s "$migration" ]] && git -C "$configs" apply --check "$migration" 2>/dev/null; then
+        git -C "$configs" apply "$migration" || return 1
+        echo "[onyx] Experimental DroidSpaces genrule migrated"
     else
         echo "[onyx] ERROR: Experimental DroidSpaces matrix patch incompatible" >&2
         return 1
