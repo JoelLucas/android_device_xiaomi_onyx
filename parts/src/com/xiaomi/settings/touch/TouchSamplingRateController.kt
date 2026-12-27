@@ -44,6 +44,8 @@ object TouchSamplingRateController {
 
     @Volatile private var touchFeature: ITouchFeature? = null
     private lateinit var appContext: Context
+    private val initLock = Any()
+    private var initialized = false
     private val handler by lazy { Handler(HandlerThread(TAG).apply { start() }.looper) }
 
     private val deathRecipient =
@@ -54,27 +56,40 @@ object TouchSamplingRateController {
         }
 
     fun init(context: Context) {
-        appContext = context
-        val resolver = context.contentResolver
-        val observer =
-            object : ContentObserver(handler) {
-                override fun onChange(selfChange: Boolean) = update(context)
+        synchronized(initLock) {
+            if (initialized) return
+            val app = context.applicationContext
+            appContext = app
+            val resolver = app.contentResolver
+            val observer =
+                object : ContentObserver(handler) {
+                    override fun onChange(selfChange: Boolean) = update(app)
+                }
+            var observing = false
+            try {
+                resolver.registerContentObserver(
+                    Settings.System.getUriFor(SETTING_KEY),
+                    false,
+                    observer,
+                    UserHandle.USER_ALL,
+                )
+                observing = true
+                app.registerReceiver(
+                    object : BroadcastReceiver() {
+                        override fun onReceive(context: Context, intent: Intent) = update(app)
+                    },
+                    IntentFilter(Intent.ACTION_SCREEN_ON),
+                    null,
+                    handler,
+                )
+            } catch (e: Exception) {
+                if (observing) resolver.unregisterContentObserver(observer)
+                Log.e(TAG, "Failed to initialize touch sampling controller", e)
+                return
             }
-        resolver.registerContentObserver(
-            Settings.System.getUriFor(SETTING_KEY),
-            false,
-            observer,
-            UserHandle.USER_ALL,
-        )
-        context.registerReceiver(
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) = update(context)
-            },
-            IntentFilter(Intent.ACTION_SCREEN_ON),
-            null,
-            handler,
-        )
-        handler.post { update(context) }
+            initialized = true
+            handler.post { update(app) }
+        }
     }
 
     private fun update(context: Context, retry: Boolean = true) {
@@ -90,19 +105,28 @@ object TouchSamplingRateController {
         if (DEBUG) Log.d(TAG, "rate=$rate game=$gameValue super=$superValue")
         val touchFeature = getTouchFeature() ?: return
         runCatching {
-            touchFeature.setModeValue(TOUCH_ID_PRIMARY, TOUCH_GAME_MODE, gameValue)
-            touchFeature.setModeValue(TOUCH_ID_PRIMARY, TOUCH_SUPER_REPORT, superValue)
-            touchFeature.getModeCurValue(TOUCH_ID_PRIMARY, TOUCH_SUPER_REPORT)
+            val gameResult = touchFeature.setModeValue(TOUCH_ID_PRIMARY, TOUCH_GAME_MODE, gameValue)
+            val superResult = touchFeature.setModeValue(TOUCH_ID_PRIMARY, TOUCH_SUPER_REPORT, superValue)
+            val current = touchFeature.getModeCurValue(TOUCH_ID_PRIMARY, TOUCH_SUPER_REPORT)
+            Triple(gameResult, superResult, current)
         }
-            .onSuccess { current ->
-                Log.i(TAG, "Sampling rate set to $rate, driver super reports $current")
-                // A HAL that just came up can drop the first write, so check it took and
-                // try once more.
-                if (current != superValue && retry) {
+            .onSuccess { (gameResult, superResult, current) ->
+                val rejected = gameResult < 0 || superResult < 0
+                if (rejected) {
+                    Log.w(TAG, "Touch HAL rejected rate=$rate game=$gameResult super=$superResult")
+                } else {
+                    Log.i(TAG, "Touch HAL accepted rate=$rate; super mode readback=$current")
+                }
+                // Some HALs do not expose readback for extended modes; a negative
+                // value is not proof that the firmware failed to apply the rate.
+                if (retry && (rejected || (current >= 0 && current != superValue))) {
                     handler.postDelayed({ update(context, retry = false) }, RETRY_DELAY_MS)
                 }
             }
-            .onFailure { e -> Log.e(TAG, "setModeValue failed!", e) }
+            .onFailure { e ->
+                Log.e(TAG, "setModeValue failed!", e)
+                if (retry) handler.postDelayed({ update(context, retry = false) }, RETRY_DELAY_MS)
+            }
     }
 
     @Synchronized

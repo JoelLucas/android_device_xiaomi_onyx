@@ -19,6 +19,7 @@ class TouchSamplingRateTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        TouchSamplingRateController.init(applicationContext)
         updateTile()
     }
 

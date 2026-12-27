@@ -37,18 +37,17 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         if (DEBUG) Log.i(TAG, "Received intent: " + intent.getAction());
         switch (intent.getAction()) {
             case Intent.ACTION_LOCKED_BOOT_COMPLETED -> handleLockedBootCompleted(context);
-            case Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted();
+            case Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted(context);
             default -> {}
         }
     }
 
     private void handleLockedBootCompleted(Context context) {
         if (DEBUG) Log.i(TAG, "Handling locked boot completed.");
+        initTouchSampling(context);
         try {
             // Start necessary services
             startServices(context);
-            com.xiaomi.settings.touch.TouchSamplingRateController.INSTANCE.init(
-                    context.getApplicationContext());
 
             // Override HDR types
             overrideHdrTypes(context);
@@ -58,9 +57,18 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         }
     }
 
-    private void handleBootCompleted() {
+    private void handleBootCompleted(Context context) {
         if (DEBUG) Log.i(TAG, "Handling boot completed.");
-        // Add additional boot-completed actions if needed
+        initTouchSampling(context);
+    }
+
+    private void initTouchSampling(Context context) {
+        try {
+            com.xiaomi.settings.touch.TouchSamplingRateController.INSTANCE.init(
+                    context.getApplicationContext());
+        } catch (Exception e) {
+            Log.e(TAG, "Error initializing touch sampling rate", e);
+        }
     }
 
     private void startServices(Context context) {
