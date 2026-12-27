@@ -36,6 +36,11 @@ on property:ro.boot.usbcontroller=*
     wait /sys/class/udc/${ro.boot.usbcontroller} 1
 
 on fs
+    # The touch stack uses firmware packaged in the recovery ramdisk.
+    # Do not delay it behind ADSP and battery initialization.
+    wait /dev/xiaomi-touch 5
+    start touch_report
+
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
 
@@ -45,9 +50,6 @@ on fs
     wait /sys/kernel/boot_adsp/ssr
     write /sys/kernel/boot_adsp/ssr 1
     wait /sys/class/power_supply/battery
-
-    # Touch report
-    start touch_report
 
 on property:dev.mnt.blk.firmware=*
     write /sys/kernel/boot_adsp/boot 1
