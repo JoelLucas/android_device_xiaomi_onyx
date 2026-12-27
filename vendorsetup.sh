@@ -174,14 +174,29 @@ onyx_apply_xing_perf_vintf_patch() {
         grep -qx 'CONFIG_LOCALVERSION="-Xing_Perf"' "$kernel/arch/arm64/configs/vendor/onyx_perf.config" || return 0
 
     if git -C "$vintf" apply --reverse --check "$patch" 2>/dev/null; then
-        return 0
-    fi
-    if git -C "$vintf" apply --check "$patch" 2>/dev/null; then
+        echo "[onyx] Xing_Perf kernel FCM recognition already applied"
+    elif git -C "$vintf" apply --check "$patch" 2>/dev/null; then
         git -C "$vintf" apply "$patch" || return 1
         echo "[onyx] Xing_Perf kernel FCM recognition applied"
     else
         echo "[onyx] WARNING: Xing_Perf VINTF patch incompatible; skipped" >&2
         return 1
+    fi
+
+    # Confirm both the host and device fixes before invalidating generated files.
+    git -C "$vintf" apply --reverse --check "$patch" || return 1
+
+    # Only invalidate the exact failed Onyx check in the standard build output.
+    # Other products, kernel configs and all source files are left untouched.
+    local out="$top/out" stale_log
+    [[ -z "${OUT_DIR_COMMON_BASE:-}" || -n "${OUT_DIR:-}" ]] || return 0
+    [[ -z "${OUT_DIR:-}" || "$OUT_DIR" == out || "$OUT_DIR" == "$out" ]] || return 0
+    [[ -d "$out" && ! -L "$out" ]] || return 0
+
+    stale_log="$out/target/product/onyx/obj/PACKAGING/check_vintf_all_intermediates/check_vintf_compatible.log"
+    if [[ -f "$stale_log" ]] && grep -Fq 'No kernel entry found for kernel version 6.12 at kernel FCM version 202404' "$stale_log"; then
+        rm -f -- "$out/host/linux-x86/bin/checkvintf" "$stale_log" || return 1
+        echo "[onyx] Invalidated previous failed VINTF check; build will regenerate it"
     fi
 }
 
