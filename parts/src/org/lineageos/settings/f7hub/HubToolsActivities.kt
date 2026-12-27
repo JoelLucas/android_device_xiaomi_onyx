@@ -264,6 +264,7 @@ class HubTouchActivity : HubToolActivity() {
         fun read() = runCatching { Settings.System.getInt(resolver, key, normal) }.getOrNull()
         DisposableEffect(resolver, hubScreenStarted) {
             if (!hubScreenStarted) return@DisposableEffect onDispose { }
+            TouchSamplingRateController.init(context.applicationContext)
             val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) {
                     read()?.let { rate = it }
