@@ -1,1 +1,5 @@
 allow system_server vendor_sysfs_battery_supply:file r_file_perms;
+
+# Read the MCA negotiated charging type for the lock screen indication.
+allow system_server vendor_sysfs_xm_power:dir search;
+allow system_server vendor_sysfs_xm_power:file r_file_perms;

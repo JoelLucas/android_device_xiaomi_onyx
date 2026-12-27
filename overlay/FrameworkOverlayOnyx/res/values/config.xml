@@ -978,4 +978,11 @@
      <!-- Burn in protection -->
     <bool name="config_statusBarBurnInProtection">true</bool>
     <integer name="config_shift_interval">60</integer>
+    <!-- The MCA USB power supply does not report current_max. Detect negotiated
+         PD/PPS charging using the vendor's read-only charger type instead.
+         BatteryService reads the configured prefix, so PD also matches PD_PPS. -->
+    <bool name="config_hasTurboPowerCharger">true</bool>
+    <string name="config_oemFastChargerStatusPath" translatable="false">/sys/devices/platform/soc/soc:mca_business_charger/real_type</string>
+    <string name="config_oemFastChargerStatusValue" translatable="false">PD</string>
+
 </resources>
