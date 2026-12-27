@@ -1,0 +1,35 @@
+diff --git a/b/android-6.12/Android.bp b/b/android-6.12/Android.bp
+index 777c9a6..6bc9c7b 100644
+--- a/b/android-6.12/Android.bp
++++ b/b/android-6.12/Android.bp
+@@ -30,11 +30,29 @@ filegroup {
+             ":tv_kernel_base_config_b_6.12",
+         ],
+         default: [
+-            "android-base.config",
++            ":phone_kernel_base_config_b_6.12",
+         ],
+     }),
+ }
+
++// Onyx's experimental DroidSpaces build opts into two non-GKI requirements.
++// All other phone and TV products retain the upstream base configuration.
++filegroup {
++    name: "phone_kernel_base_config_b_6.12",
++    srcs: select(soong_config_variable("onyx", "droidspaces"), {
++        "true": [":onyx_droidspaces_kernel_base_config_b_6.12"],
++        default: ["android-base.config"],
++    }),
++}
++
++genrule {
++    name: "onyx_droidspaces_kernel_base_config_b_6.12",
++    srcs: ["android-base.config"],
++    out: ["android-base.config"],
++    cmd: "sed -e 's/^# CONFIG_SYSVIPC is not set$/CONFIG_SYSVIPC=y/' " +
++        "-e 's/^# CONFIG_IP6_NF_NAT is not set$/CONFIG_IP6_NF_NAT=y/' $(in) > $(out)",
++}
++
+ genrule {
+     name: "tv_kernel_base_config_b_6.12",
+     srcs: ["android-tv-base.config"],
