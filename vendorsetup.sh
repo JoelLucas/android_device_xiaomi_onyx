@@ -158,3 +158,32 @@ onyx_apply_fast_charge_indication_patch() {
 
 onyx_apply_fast_charge_indication_patch || echo "[onyx] WARNING: Fast charging indication patch failed" >&2
 unset -f onyx_apply_fast_charge_indication_patch
+
+# Preserve normal VINTF checking for the custom Onyx Android 16 GKI release.
+onyx_apply_xing_perf_vintf_patch() {
+    local top kernel vintf patch
+    top="$(gettop)" || return 0
+    kernel="$top/kernel/xiaomi/sm8735"
+    vintf="$top/system/libvintf"
+    patch="$top/device/xiaomi/onyx/patches/0003-Recognize-Xing-Perf-GKI-release-in-VINTF.patch"
+
+    [[ -f "$kernel/Makefile" && -d "$vintf" && -s "$patch" ]] || return 0
+    grep -qx 'VERSION = 6' "$kernel/Makefile" &&
+        grep -qx 'PATCHLEVEL = 12' "$kernel/Makefile" &&
+        grep -qx 'SUBLEVEL = 123' "$kernel/Makefile" &&
+        grep -qx 'CONFIG_LOCALVERSION="-Xing_Perf"' "$kernel/arch/arm64/configs/vendor/onyx_perf.config" || return 0
+
+    if git -C "$vintf" apply --reverse --check "$patch" 2>/dev/null; then
+        return 0
+    fi
+    if git -C "$vintf" apply --check "$patch" 2>/dev/null; then
+        git -C "$vintf" apply "$patch" || return 1
+        echo "[onyx] Xing_Perf kernel FCM recognition applied"
+    else
+        echo "[onyx] WARNING: Xing_Perf VINTF patch incompatible; skipped" >&2
+        return 1
+    fi
+}
+
+onyx_apply_xing_perf_vintf_patch || echo "[onyx] WARNING: Check kernel FCM before building" >&2
+unset -f onyx_apply_xing_perf_vintf_patch

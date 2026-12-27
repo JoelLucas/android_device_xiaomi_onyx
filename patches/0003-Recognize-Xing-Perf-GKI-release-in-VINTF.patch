@@ -1,0 +1,32 @@
+diff --git a/RuntimeInfo.cpp b/RuntimeInfo.cpp
+index ced343f..e781095 100644
+--- a/RuntimeInfo.cpp
++++ b/RuntimeInfo.cpp
+@@ -147,4 +147,11 @@ status_t RuntimeInfo::parseGkiKernelRelease(RuntimeInfo::FetchFlags flags,
+     auto kernelRelease =
+         android::kver::KernelRelease::Parse(kernelReleaseString, true /* allow suffix */);
++    // Recognize the Onyx Android 16 GKI with custom Xing_Perf branding.
++    if (!kernelRelease &&
++        (kernelReleaseString == "6.12.123-Xing_Perf" ||
++         kernelReleaseString.rfind("6.12.123-Xing_Perf-g", 0) == 0)) {
++        kernelRelease = android::kver::KernelRelease::Parse(
++                "6.12.123-android16-7-Xing_Perf", true /* allow suffix */);
++    }
+     if (kernelRelease == std::nullopt) {
+         return UNKNOWN_ERROR;
+diff --git a/check_vintf.cpp b/check_vintf.cpp
+index 2873ec4..be6dd3b 100644
+--- a/check_vintf.cpp
++++ b/check_vintf.cpp
+@@ -248,4 +248,11 @@ bool parseKernelVersionOrRelease(const std::string& s, StaticRuntimeInfo* ret) {
+     // 5.4.42-android12-0-something
+     auto kernelRelease = KernelRelease::Parse(s, true /* allow suffix */);
++    // Recognize the Onyx Android 16 GKI with custom Xing_Perf branding.
++    if (!kernelRelease &&
++        (s == "6.12.123-Xing_Perf" ||
++         s.rfind("6.12.123-Xing_Perf-g", 0) == 0)) {
++        kernelRelease = KernelRelease::Parse(
++                "6.12.123-android16-7-Xing_Perf", true /* allow suffix */);
++    }
+     if (kernelRelease.has_value()) {
+         ret->kernelVersion = KernelVersion{kernelRelease->version(), kernelRelease->patch_level(),
