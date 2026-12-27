@@ -98,6 +98,24 @@ TARGET_KERNEL_CONFIG := \
     vendor/sun_perf.config \
     vendor/onyx_perf.config \
 
+# A branded 6.12.123 kernel needs the host and target VINTF parser fix.
+# Fail early if envsetup was skipped or the patch no longer matches upstream.
+onyx_xing_perf_612 := $(shell \
+    test -f $(TARGET_KERNEL_SOURCE)/Makefile && \
+    test -f $(TARGET_KERNEL_SOURCE)/arch/arm64/configs/vendor/onyx_perf.config && \
+    grep -qx 'VERSION = 6' $(TARGET_KERNEL_SOURCE)/Makefile && \
+    grep -qx 'PATCHLEVEL = 12' $(TARGET_KERNEL_SOURCE)/Makefile && \
+    grep -qx 'SUBLEVEL = 123' $(TARGET_KERNEL_SOURCE)/Makefile && \
+    grep -qx 'CONFIG_LOCALVERSION="-Xing_Perf"' $(TARGET_KERNEL_SOURCE)/arch/arm64/configs/vendor/onyx_perf.config && echo true)
+ifeq ($(onyx_xing_perf_612),true)
+onyx_vintf_ready := $(shell git -C system/libvintf apply --reverse --check $(abspath $(DEVICE_PATH)/patches/0003-Recognize-Xing-Perf-GKI-release-in-VINTF.patch) >/dev/null 2>&1 && echo true)
+ifneq ($(onyx_vintf_ready),true)
+$(error Onyx: Xing_Perf VINTF fix missing or incompatible. Run source build/envsetup.sh and check the Onyx messages before building)
+endif
+onyx_vintf_ready :=
+endif
+onyx_xing_perf_612 :=
+
 BOARD_KERNEL_CMDLINE := \
     video=vfb:640x400,bpp=32,memsize=3072000 \
     sysctl.kernel.firmware_config.force_sysfs_fallback=1 \
