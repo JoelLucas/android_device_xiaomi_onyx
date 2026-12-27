@@ -187,3 +187,33 @@ onyx_apply_xing_perf_vintf_patch() {
 
 onyx_apply_xing_perf_vintf_patch || echo "[onyx] WARNING: Check kernel FCM before building" >&2
 unset -f onyx_apply_xing_perf_vintf_patch
+
+# A fresh clone does not populate the pinned KernelSU Next gitlink.
+# Never change an already checked-out submodule or switch its revision.
+onyx_init_kernelsu_next() {
+    local top kernel module expected actual status url
+    top="$(gettop)" || return 0
+    kernel="$top/kernel/xiaomi/sm8735"
+    module="$kernel/KernelSU-Next"
+    [[ -f "$kernel/.gitmodules" ]] || return 0
+
+    expected="$(git -C "$kernel" ls-files --stage -- KernelSU-Next | awk '$1 == "160000" && $3 == "0" {print $2}')" || return 1
+    [[ "$expected" =~ ^[a-f0-9]{40}$ ]] || return 0
+    url="$(git -C "$kernel" config -f .gitmodules --get submodule.KernelSU-Next.url)" || return 1
+    [[ "$url" == "https://github.com/KernelSU-Next/KernelSU-Next.git" ]] || return 0
+    [[ "$(readlink "$kernel/drivers/kernelsu")" == "../KernelSU-Next/kernel" ]] || return 0
+
+    status="$(git -C "$kernel" submodule status -- KernelSU-Next)" || return 1
+    if [[ "$status" == -* ]]; then
+        git -C "$kernel" submodule update --init --recursive -- KernelSU-Next || return 1
+    fi
+
+    actual="$(git -C "$module" rev-parse HEAD)" || return 1
+    [[ "$actual" == "$expected" && -f "$module/kernel/Kbuild" ]] || {
+        echo "[onyx] KernelSU Next checkout differs from the pinned revision; not modified" >&2
+        return 1
+    }
+}
+
+onyx_init_kernelsu_next || echo "[onyx] WARNING: KernelSU Next submodule not ready; check before building" >&2
+unset -f onyx_init_kernelsu_next
