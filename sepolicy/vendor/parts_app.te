@@ -11,3 +11,6 @@ allow parts_app vendor_gpu_config_file:file r_file_perms;
 
 # QSPM backs GPU Manager; register as an official client so the service find is legal under qcom's neverallow.
 hal_client_domain(parts_app, vendor_hal_qspmhal)
+
+# Touch sampling rate control via the Xiaomi touchfeature HAL.
+hal_client_domain(parts_app, hal_touchfeature_xiaomi)
