@@ -1,0 +1,24 @@
+--- a/b/android-6.12/Android.bp
++++ b/b/android-6.12/Android.bp
+@@ -45,12 +45,18 @@
+     }),
+ }
+
++// A distinct input label avoids colliding with the required output basename.
++filegroup {
++    name: "onyx_droidspaces_base_input_b_6.12",
++    srcs: ["android-base.config"],
++}
++
+ genrule {
+     name: "onyx_droidspaces_kernel_base_config_b_6.12",
+-    srcs: ["android-base.config"],
++    srcs: [":onyx_droidspaces_base_input_b_6.12"],
+     out: ["android-base.config"],
+-    cmd: "sed -e 's/^# CONFIG_SYSVIPC is not set$/CONFIG_SYSVIPC=y/' " +
+-        "-e 's/^# CONFIG_IP6_NF_NAT is not set$/CONFIG_IP6_NF_NAT=y/' $(in) > $(out)",
++    cmd: "sed -e 's/^# CONFIG_SYSVIPC is not set$$/CONFIG_SYSVIPC=y/' " +
++        "-e 's/^# CONFIG_IP6_NF_NAT is not set$$/CONFIG_IP6_NF_NAT=y/' $(in) > $(out)",
+ }
+
+ genrule {
