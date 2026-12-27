@@ -1,0 +1,19 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+index 1f486c1..d530a6f 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+@@ -1407,7 +1407,13 @@ public class KeyguardIndicationController {
+         final boolean hasChargingTime = mChargingTimeRemaining > 0;
+         int chargingId;
+         if (mPowerPluggedInWired) {
+-            switch (mChargingSpeed) {
++            int indicationSpeed = mChargingSpeed;
++            // Onyx: change only the displayed label after 90% battery.
++            if (mBatteryLevel > 90 && (indicationSpeed == BatteryStatus.CHARGING_FAST
++                    || indicationSpeed == BatteryStatus.CHARGING_OEM)) {
++                indicationSpeed = BatteryStatus.CHARGING_REGULAR;
++            }
++            switch (indicationSpeed) {
+                 case BatteryStatus.CHARGING_OEM:
+                     if (mHasDashCharger) {
+                         chargingId = hasChargingTime

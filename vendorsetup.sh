@@ -168,3 +168,25 @@ ONYX_ATOMIC_PY
 
 onyx_apply_snapalloc_atomic_fix
 unset -f onyx_apply_snapalloc_atomic_fix
+
+# Onyx: show the fast charging label only up to 90% on Evolution X.
+onyx_apply_fast_charge_indication_patch() {
+    local top framework patch
+    top="$(gettop)" || return 0
+    framework="$top/frameworks/base"
+    patch="$top/device/xiaomi/onyx/patches/0002-Limit-fast-charging-indication-to-90-percent.patch"
+
+    [[ -d "$framework" && -s "$patch" ]] || return 0
+    if git -C "$framework" apply --reverse --check "$patch" 2>/dev/null; then
+        return 0
+    fi
+    if git -C "$framework" apply --check "$patch" 2>/dev/null; then
+        git -C "$framework" apply "$patch" || return 1
+        echo "[onyx] Fast charging indication limited to 90%"
+    else
+        echo "[onyx] Fast charging indication patch incompatible; skipped"
+    fi
+}
+
+onyx_apply_fast_charge_indication_patch || echo "[onyx] WARNING: Fast charging indication patch failed" >&2
+unset -f onyx_apply_fast_charge_indication_patch
