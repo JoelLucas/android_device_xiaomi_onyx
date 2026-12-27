@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyguard_plugged_in_turbo_charging">%1$s • Carregamento rápido</string>
+    <string name="keyguard_indication_turbo_power_time">%2$s • Carregamento rápido • Conclusão em %1$s</string>
+</resources>
