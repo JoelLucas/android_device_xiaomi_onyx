@@ -276,3 +276,13 @@ onyx_init_kernelsu_next() {
 
 onyx_init_kernelsu_next || echo "[onyx] WARNING: KernelSU Next submodule not ready; check before building" >&2
 unset -f onyx_init_kernelsu_next
+
+# Restore the matching stock thermal daemon and profiles if the vendor tree
+# still contains the old thermal-engine-only removal.
+onyx_restore_stock_thermal() {
+    local top
+    top="$(gettop)" || return 1
+    bash "$top/device/xiaomi/onyx/scripts/restore-stock-thermal-vendor.sh" "$top"
+}
+onyx_restore_stock_thermal || echo "[onyx] ERROR: Stock thermal stack unavailable; fix vendor before building" >&2
+unset -f onyx_restore_stock_thermal
