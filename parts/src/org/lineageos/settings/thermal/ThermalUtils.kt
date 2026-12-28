@@ -8,6 +8,8 @@ package org.lineageos.settings.thermal
 
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.UserHandle
@@ -34,12 +36,8 @@ private constructor(
             if (field == value) return
             field = value
             sharedPrefs.edit().putBoolean(THERMAL_ENABLED, value).apply()
-            if (value) {
-                startService()
-            } else {
-                setDefaultThermalProfile()
-                stopService()
-            }
+            // Keep the power-state listener even with per-app profiles disabled.
+            startService()
         }
 
     var value: String = readValue()
@@ -50,15 +48,8 @@ private constructor(
         }
 
     fun startService() {
-        if (enabled) {
-            Logging.d(TAG, "startService")
-            context.startServiceAsUser(serviceIntent, UserHandle.CURRENT)
-        }
-    }
-
-    fun stopService() {
-        Logging.d(TAG, "stopService")
-        context.stopService(serviceIntent)
+        Logging.d(TAG, "startService")
+        context.startServiceAsUser(serviceIntent, UserHandle.CURRENT)
     }
 
     private fun writeValue(value: String) {
@@ -147,12 +138,22 @@ private constructor(
 
     fun setDefaultThermalProfile() {
         Logging.d(TAG, "setDefaultThermalProfile")
-        FileUtils.writeLine(THERMAL_SCONFIG, ThermalState.DEFAULT.config)
+        FileUtils.writeLine(THERMAL_SCONFIG, configForState(ThermalState.DEFAULT))
+    }
+
+    private fun configForState(state: ThermalState): String {
+        // NORMAL is appropriate while discharging. Retain the existing
+        // charge-safe profile for DEFAULT/BROWSER on external power, because
+        // stock NORMAL has different screen-off charging limits.
+        if (state != ThermalState.DEFAULT && state != ThermalState.BROWSER) return state.config
+        val plugged = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+        return if (plugged == 0) state.config else "19"
     }
 
     fun setThermalProfile(packageName: String) {
         if (packageName.isEmpty()) {
-            Logging.d(TAG, "setThermalProfile: packageName is empty")
+            setDefaultThermalProfile()
             return
         }
         if (!PerAppProfiles.trusted(context, packageName)) {
@@ -161,7 +162,7 @@ private constructor(
         }
         val state = getStateForPackage(packageName)
         Logging.d(TAG, "setThermalProfile: $packageName -> $state")
-        FileUtils.writeLine(THERMAL_SCONFIG, state.config)
+        FileUtils.writeLine(THERMAL_SCONFIG, configForState(state))
     }
 
     private fun getDefaultStateForPackage(packageName: String): ThermalState {
@@ -210,19 +211,17 @@ private constructor(
     ) {
         // Scenario ids from onyx's own thermald map: 6 NOLIMITS, 5 PHONE,
         // 15 CAMERA, 18 TGAME, 19 MGAME, 10 NAVIGATION, 14 VIDEOCHAT, 11 VIDEO.
-        // Use 19 (MGAME, matching init.onyx.rc) for DEFAULT/BROWSER instead of 0
-        // (NORMAL): thermal-normal.conf sets Screen-OFF [MONITOR-BAT] targets to 0
-        // and relies on [SIC-BAT] (usb_online), which causes unthrottled charging up
-        // to ~47C when the screen is off without kernel multi-charge support.
+        // DEFAULT/BROWSER use NORMAL on battery, with the existing MGAME
+        // charging workaround selected dynamically in configForState().
         BENCHMARK(0, "6", "thermal.benchmark=", R.string.thermal_benchmark),
-        BROWSER(1, "19", "thermal.browser=", R.string.thermal_browser),
+        BROWSER(1, "0", "thermal.browser=", R.string.thermal_browser),
         CAMERA(2, "15", "thermal.camera=", R.string.thermal_camera),
         DIALER(3, "5", "thermal.dialer=", R.string.thermal_dialer),
         GAMING(4, "18", "thermal.gaming=", R.string.thermal_gaming),
         NAVIGATION(5, "10", "thermal.navigation=", R.string.thermal_navigation),
         VIDEOCALL(6, "14", "thermal.streaming=", R.string.thermal_streaming),
         VIDEO(7, "11", "thermal.video=", R.string.thermal_video),
-        DEFAULT(8, "19", "thermal.default=", R.string.thermal_default),
+        DEFAULT(8, "0", "thermal.default=", R.string.thermal_default),
     }
 
     companion object {

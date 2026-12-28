@@ -34,6 +34,7 @@ class ThermalService : Service() {
 
     private val stateLock = Any()
     private var registered = false
+    private var powerRegistered = false
     private var currentApp = ""
     private var screenOn = true
     private var keyguardLocked = false
@@ -60,6 +61,13 @@ class ThermalService : Service() {
                     Intent.ACTION_SCREEN_ON -> updateInteractiveState(interactive = true)
                     Intent.ACTION_USER_PRESENT -> onUserUnlocked()
                 }
+            }
+        }
+
+    private val powerReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                synchronized(stateLock) { applyThermalProfileLocked() }
             }
         }
 
@@ -98,19 +106,33 @@ class ThermalService : Service() {
         powerManager = getSystemService(PowerManager::class.java)
         keyguardManager = getSystemService(KeyguardManager::class.java)
         displayManager = getSystemService(DisplayManager::class.java)
-        registerListeners()
+        registerReceiver(
+            powerReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+            },
+        )
+        powerRegistered = true
     }
 
     override fun onDestroy() {
         Logging.d(TAG, "Destroying service")
         unregisterListeners()
-        synchronized(stateLock) { refreshCap.sync(null) }
+        if (powerRegistered) {
+            runCatching { unregisterReceiver(powerReceiver) }
+            powerRegistered = false
+        }
+        synchronized(stateLock) {
+            refreshCap.sync(null)
+            thermalUtils.setDefaultThermalProfile()
+        }
         super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Logging.d(TAG, "Starting service")
-        registerListeners()
+        if (thermalUtils.enabled) registerListeners() else unregisterListeners()
         syncAllStatesAndApply()
         return START_STICKY
     }
@@ -210,7 +232,7 @@ class ThermalService : Service() {
     private fun isDeviceLocked(): Boolean = keyguardManager?.isKeyguardLocked ?: false
 
     private fun applyThermalProfileLocked() {
-        val active = screenOn && defaultDisplayOn && !keyguardLocked
+        val active = thermalUtils.enabled && screenOn && defaultDisplayOn && !keyguardLocked
         refreshCap.sync(currentApp.takeIf { active })
         if (active) {
             thermalUtils.setThermalProfile(currentApp)

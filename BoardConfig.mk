@@ -132,6 +132,19 @@ onyx_droidspaces_full :=
 endif
 onyx_xing_perf_612 :=
 
+# Do not silently ship the old vendor tree with both thermal daemons absent.
+onyx_stock_thermal_ready := $(shell \
+    test -s vendor/xiaomi/onyx/proprietary/vendor/bin/mi_thermald && \
+    test -s vendor/xiaomi/onyx/proprietary/vendor/etc/init/hw/init.mi_thermald.rc && \
+    test -s vendor/xiaomi/onyx/proprietary/odm/etc/thermal-normal.conf && \
+    test -s vendor/xiaomi/onyx/proprietary/odm/etc/thermal-gl-normal.conf && \
+    grep -q 'name: "mi_thermald"' vendor/xiaomi/onyx/Android.bp && \
+    grep -q 'proprietary/vendor/etc/init/hw/init.mi_thermald.rc:' vendor/xiaomi/onyx/onyx-vendor.mk && echo true)
+ifneq ($(onyx_stock_thermal_ready),true)
+$(error Onyx: Stock thermal daemon or profiles missing. Run source build/envsetup.sh)
+endif
+onyx_stock_thermal_ready :=
+
 BOARD_KERNEL_CMDLINE := \
     video=vfb:640x400,bpp=32,memsize=3072000 \
     sysctl.kernel.firmware_config.force_sysfs_fallback=1 \

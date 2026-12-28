@@ -59,6 +59,12 @@ public class BootCompletedReceiver extends BroadcastReceiver {
 
     private void handleBootCompleted(Context context) {
         if (DEBUG) Log.i(TAG, "Handling boot completed.");
+        // Reapply the battery-aware thermal default after the init boot trigger.
+        try {
+            ThermalUtils.getInstance(context).startService();
+        } catch (Exception e) {
+            Log.e(TAG, "Error applying thermal default after boot", e);
+        }
         initTouchSampling(context);
     }
 
