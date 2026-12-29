@@ -561,7 +561,7 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, vendor/xiaomi/onyx/onyx-vendor.mk)
 
 # lineage-priv
--include vendor/lineage-priv/keys/keys.mk)
+-include vendor/lineage-priv/keys/keys.mk
 
 # Leica Camera
 $(call inherit-product-if-exists, vendor/xiaomi/onyx-leicacamera/onyx-leicacamera-vendor.mk)
