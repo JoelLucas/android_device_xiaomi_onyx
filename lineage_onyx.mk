@@ -30,6 +30,7 @@ BUILD_BCR := false
 TARGET_DISABLE_EPPE := true
 TARGET_INCLUDE_ACCORD := false
 BYPASS_CHARGE_SUPPORTED := true
+SYNK_BUILD_TYPE := Official
 
 # Device identifier. This must come after all inclusions
 PRODUCT_NAME := lineage_onyx
