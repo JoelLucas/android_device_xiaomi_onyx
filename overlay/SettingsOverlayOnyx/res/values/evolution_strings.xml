@@ -8,5 +8,5 @@
 
     <!-- Android version screen, build maintainer -->
     <string name="build_maintainer_summary" translatable="false">Xing-Ling_Br</string>
-    <string name="build_maintainer_donate_url" translatable="false">https://t.me/xingling_br</string>
+    <string name="build_maintainer_donate_url" translatable="false">https://www.paypal.com/donate/?hosted_button_id=4265729CR7TCA</string>
 </resources>
