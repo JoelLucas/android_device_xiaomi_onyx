@@ -560,8 +560,8 @@ PRODUCT_COPY_FILES += \
 # Vendor
 $(call inherit-product, vendor/xiaomi/onyx/onyx-vendor.mk)
 
-# lineage-priv
--include vendor/lineage-priv/keys/keys.mk)
+# Synkaeon signing keys are included by vendor/lineage/config/synkaeon.mk
+# from vendor/synkaeon-priv/keys/keys.mk.
 
 # Leica Camera
 $(call inherit-product-if-exists, vendor/xiaomi/onyx-leicacamera/onyx-leicacamera-vendor.mk)
