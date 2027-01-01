@@ -31,10 +31,10 @@
     <string name="f7x_zram_summary">Select the compressed swap profile for next boot</string>
     <string name="f7x_zram_next">Next boot: %1$s</string>
     <string name="f7x_zram_current">Current configured size: %1$s</string>
-    <string name="f7x_zram_stock">ROM default</string>
     <string name="f7x_zram_2g">2 GiB</string>
-    <string name="f7x_zram_4g">4 GiB</string>
+    <string name="f7x_zram_4g">4 GiB (Default)</string>
     <string name="f7x_zram_8g">8 GiB</string>
+    <string name="f7x_zram_12g">12 GiB</string>
     <string name="f7x_zram_16g">16 GiB</string>
     <string name="f7x_zram_32g">32 GiB</string>
     <string name="f7x_zram_64g">64 GiB</string>

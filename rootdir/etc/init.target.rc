@@ -164,7 +164,8 @@ service vendor.per_proxy /vendor/bin/pm-proxy
 on property:init.svc.vendor.per_mgr=running
     start vendor.per_proxy
 
-# Resolve profiles once per boot. Changing the setting in F7 Hub never disables live swap.
+# Resolve profiles once per boot. Changing the setting in Xing Tools never disables live swap.
+# The legacy stock profile follows the ROM default (4 GiB).
 on property:sys.boot_completed=1
     trigger f7hub_zram_boot
 
@@ -182,6 +183,10 @@ on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=4g
 
 on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=8g
     swapon_all /vendor/etc/fstab.zram.8g
+    write /proc/sys/vm/swappiness 100
+
+on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=12g
+    swapon_all /vendor/etc/fstab.zram.12g
     write /proc/sys/vm/swappiness 100
 
 on f7hub_zram_boot && property:persist.sys.f7hub.zram_profile=16g

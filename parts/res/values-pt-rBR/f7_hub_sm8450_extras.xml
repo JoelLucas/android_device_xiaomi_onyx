@@ -31,10 +31,10 @@
     <string name="f7x_zram_summary">Escolha o perfil de swap comprimida para o próximo boot</string>
     <string name="f7x_zram_next">Próximo boot: %1$s</string>
     <string name="f7x_zram_current">Tamanho configurado agora: %1$s</string>
-    <string name="f7x_zram_stock">Padrão da ROM</string>
     <string name="f7x_zram_2g">2 GiB</string>
-    <string name="f7x_zram_4g">4 GiB</string>
+    <string name="f7x_zram_4g">4 GiB (Padrão)</string>
     <string name="f7x_zram_8g">8 GiB</string>
+    <string name="f7x_zram_12g">12 GiB</string>
     <string name="f7x_zram_16g">16 GiB</string>
     <string name="f7x_zram_32g">32 GiB</string>
     <string name="f7x_zram_64g">64 GiB</string>

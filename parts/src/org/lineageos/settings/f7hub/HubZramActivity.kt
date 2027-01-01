@@ -30,6 +30,13 @@ import org.lineageos.settings.R
 import org.lineageos.settings.ui.components.connectedItemShape
 
 private const val ZRAM_PROFILE = "persist.sys.f7hub.zram_profile"
+private const val DEFAULT_ZRAM_PROFILE = "4g"
+
+private fun selectedZramProfile(): String =
+    SystemProperties.get(ZRAM_PROFILE, DEFAULT_ZRAM_PROFILE).let {
+        // Preserve the old stock setting as an alias for the ROM default.
+        if (it == "stock") DEFAULT_ZRAM_PROFILE else it
+    }
 
 class HubZramActivity : HubToolActivity() {
     override val titleRes = R.string.f7x_zram_title
@@ -38,7 +45,7 @@ class HubZramActivity : HubToolActivity() {
 
     @Composable
     override fun Content() {
-        var selected by remember { mutableStateOf(SystemProperties.get(ZRAM_PROFILE, "stock")) }
+        var selected by remember { mutableStateOf(selectedZramProfile()) }
         var configured by remember { mutableStateOf<Double?>(null) }
         var failed by remember { mutableStateOf(false) }
         var offerReboot by rememberSaveable { mutableStateOf(false) }
@@ -48,7 +55,7 @@ class HubZramActivity : HubToolActivity() {
         val ownerUser = UserHandle.myUserId() == UserHandle.USER_SYSTEM
         LaunchedEffect(hubScreenStarted) {
             if (hubScreenStarted) {
-                selected = SystemProperties.get(ZRAM_PROFILE, "stock")
+                selected = selectedZramProfile()
                 configured = withContext(Dispatchers.IO) {
                     runCatching {
                         File("/sys/block/zram0/disksize").readText().trim().toLong() / 1073741824.0
@@ -57,16 +64,16 @@ class HubZramActivity : HubToolActivity() {
             }
         }
         val profiles = listOf(
-            "stock" to R.string.f7x_zram_stock,
             "2g" to R.string.f7x_zram_2g,
             "4g" to R.string.f7x_zram_4g,
             "8g" to R.string.f7x_zram_8g,
+            "12g" to R.string.f7x_zram_12g,
             "16g" to R.string.f7x_zram_16g,
             "32g" to R.string.f7x_zram_32g,
             "64g" to R.string.f7x_zram_64g,
             "off" to R.string.f7x_zram_off,
         )
-        val title = profiles.firstOrNull { it.first == selected }?.second ?: R.string.f7x_zram_stock
+        val title = profiles.firstOrNull { it.first == selected }?.second ?: R.string.f7x_zram_4g
         HubSurface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.f7x_zram_next, stringResource(title)))
