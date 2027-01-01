@@ -40,3 +40,8 @@ attribute hal_micharge_client;
 attribute hal_touchfeature_xiaomi;
 attribute hal_touchfeature_xiaomi_client;
 attribute hal_touchfeature_xiaomi_server;
+
+# Dolby Vision display service
+attribute dvs_aidl;
+attribute dvs_aidl_client;
+attribute dvs_aidl_server;

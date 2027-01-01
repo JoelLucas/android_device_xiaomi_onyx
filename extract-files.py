@@ -278,9 +278,6 @@ blob_fixups: blob_fixups_user_type = {
             'for kernel_ver_dir in ${system_dlkm_dir} ${system_dlkm_dir}/*;',
         ),
 
-    'vendor/etc/clstc_config_library.xml': blob_fixup()
-        .regex_replace(r'<library>\s*<name>libdolbyclstc[\s\S]*?</library>', ''),
-
     'vendor/etc/sensors/hals.conf': blob_fixup()
         .regex_replace('.*vl53l8.*\n?', ''),
 

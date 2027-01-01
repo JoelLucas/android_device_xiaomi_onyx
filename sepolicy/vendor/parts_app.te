@@ -14,3 +14,6 @@ hal_client_domain(parts_app, vendor_hal_qspmhal)
 
 # Touch sampling rate control via the Xiaomi touchfeature HAL.
 hal_client_domain(parts_app, hal_touchfeature_xiaomi)
+
+# Xing Tools reads the vendor display capability before exposing Dolby Vision.
+get_prop(parts_app, vendor_displayfeature_prop)

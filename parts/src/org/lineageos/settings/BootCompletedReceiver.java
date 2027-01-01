@@ -21,6 +21,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.hardware.display.DisplayManager;
+import android.media.MediaCodecList;
+import android.media.MediaCodecInfo;
+import android.os.SystemProperties;
 import android.util.Log;
 import android.view.Display;
 import android.view.Display.HdrCapabilities;
@@ -90,6 +93,8 @@ public class BootCompletedReceiver extends BroadcastReceiver {
             Log.e(TAG, "Error applying thermal default after boot", e);
         }
         initTouchSampling(context);
+        // Codec2 may not have finished publishing its capabilities at locked boot.
+        overrideHdrTypes(context);
     }
 
     private void initTouchSampling(Context context) {
@@ -117,17 +122,38 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         }
     }
 
+    private boolean supportsDolbyVision() {
+        if (!SystemProperties.getBoolean("ro.vendor.display.dolbyvision.support", false)) {
+            return false;
+        }
+        try {
+            for (MediaCodecInfo codec :
+                    new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (codec.isEncoder() || !codec.isHardwareAccelerated()) continue;
+                for (String type : codec.getSupportedTypes()) {
+                    if ("video/dolby-vision".equalsIgnoreCase(type)) return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Dolby Vision decoder unavailable", e);
+        }
+        return false;
+    }
+
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private void overrideHdrTypes(Context context) {
         try {
             final DisplayManager dm = context.getSystemService(DisplayManager.class);
             if (dm != null) {
-                dm.overrideHdrTypes(Display.DEFAULT_DISPLAY, new int[]{
-                        HdrCapabilities.HDR_TYPE_DOLBY_VISION,
-                        HdrCapabilities.HDR_TYPE_HDR10,
-                        HdrCapabilities.HDR_TYPE_HLG,
-                        HdrCapabilities.HDR_TYPE_HDR10_PLUS
-                });
+                final int[] types = supportsDolbyVision()
+                        ? new int[]{HdrCapabilities.HDR_TYPE_DOLBY_VISION,
+                                HdrCapabilities.HDR_TYPE_HDR10,
+                                HdrCapabilities.HDR_TYPE_HLG,
+                                HdrCapabilities.HDR_TYPE_HDR10_PLUS}
+                        : new int[]{HdrCapabilities.HDR_TYPE_HDR10,
+                                HdrCapabilities.HDR_TYPE_HLG,
+                                HdrCapabilities.HDR_TYPE_HDR10_PLUS};
+                dm.overrideHdrTypes(Display.DEFAULT_DISPLAY, types);
                 if (DEBUG) Log.i(TAG, "HDR types overridden successfully.");
             }
         } catch (Exception e) {

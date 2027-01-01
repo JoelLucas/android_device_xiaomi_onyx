@@ -312,10 +312,34 @@ $(call soong_config_set,lineage_health,charging_control_charging_disabled,65553)
 $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
 
 # Media
+# Only expose Dolby Vision when the matching native video/display vendor stack exists.
+ONYX_DV_REQUIRED_BLOBS := \
+    odm/bin/hw/dvs-aidl-service \
+    odm/etc/init/dvs-aidl-service.rc \
+    odm/etc/surfaceflinger/dolby_vision.cfg \
+    odm/etc/vintf/manifest/dvs-aidl-service.xml \
+    odm/vendor/etc/dolby_vision.cfg \
+    odm/vendor/persist/display/dolby_vision.cfg \
+    vendor/lib64/libdolbyclstc.so \
+    vendor/lib64/libdolbydecoderprocessor.so \
+    vendor/lib64/libdolbyeglcore.so \
+    vendor/lib64/libdolbyencoderprocessor.so \
+    vendor/lib64/libdolbyottcameracontrol.so \
+    vendor/lib64/libdolbyproxyandroid.so \
+    vendor/lib64/libqcodec2_dolbydecoderfilter.so \
+    vendor/lib64/libqcodec2_dolbyencoderfilter.so
+ONYX_DV_VENDOR_PATHS := $(addprefix vendor/xiaomi/onyx/proprietary/,$(ONYX_DV_REQUIRED_BLOBS))
+ONYX_MEDIA_CONFIG_DIR := $(LOCAL_PATH)/configs/media
+ifeq ($(strip $(filter-out $(wildcard $(ONYX_DV_VENDOR_PATHS)),$(ONYX_DV_VENDOR_PATHS))),)
+ifeq ($(shell grep -q 'name: "libqcodec2_dolbydecoderfilter"' vendor/xiaomi/onyx/Android.bp && grep -q 'libdolbyclstc.so' vendor/xiaomi/onyx/proprietary/vendor/etc/clstc_config_library.xml && echo true),true)
+ONYX_MEDIA_CONFIG_DIR := $(LOCAL_PATH)/configs/media/dolbyvision
+PRODUCT_VENDOR_PROPERTIES += ro.vendor.display.dolbyvision.support=true
+endif
+endif
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/media/media_codecs_tuna_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_tuna_v0.xml \
-    $(LOCAL_PATH)/configs/media/media_codecs_performance_tuna_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance_tuna_v0.xml \
-    $(LOCAL_PATH)/configs/media/video_system_specs.json:$(TARGET_COPY_OUT_VENDOR)/etc/media_tuna_v0/video_system_specs.json \
+    $(ONYX_MEDIA_CONFIG_DIR)/media_codecs_tuna_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_tuna_v0.xml \
+    $(ONYX_MEDIA_CONFIG_DIR)/media_codecs_performance_tuna_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance_tuna_v0.xml \
+    $(ONYX_MEDIA_CONFIG_DIR)/video_system_specs.json:$(TARGET_COPY_OUT_VENDOR)/etc/media_tuna_v0/video_system_specs.json \
     $(LOCAL_PATH)/configs/media/media_profiles_tuna_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_tuna_v0.xml
 
 PRODUCT_COPY_FILES += \

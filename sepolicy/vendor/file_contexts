@@ -155,3 +155,4 @@
 
 # Weaver
 /vendor/bin/hw/android\.hardware\.weaver2-service\.nxp u:object_r:vendor_hal_weaver_default_exec:s0
+/odm/bin/hw/dvs-aidl-service u:object_r:dvs_aidl_default_exec:s0

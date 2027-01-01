@@ -2493,6 +2493,20 @@ vendor/etc/display/sm8750_sr_3x_y384x640.dlc
 vendor/etc/display/sm8750_sr_3x_y640x384.dlc
 
 # Dolby
+odm/bin/hw/dvs-aidl-service
+odm/etc/init/dvs-aidl-service.rc
+odm/etc/surfaceflinger/dolby_vision.cfg
+odm/etc/vintf/manifest/dvs-aidl-service.xml
+odm/vendor/etc/dolby_vision.cfg
+odm/vendor/persist/display/dolby_vision.cfg
+vendor/lib64/libdolbyclstc.so
+vendor/lib64/libdolbydecoderprocessor.so
+vendor/lib64/libdolbyeglcore.so
+vendor/lib64/libdolbyencoderprocessor.so
+vendor/lib64/libdolbyottcameracontrol.so
+vendor/lib64/libdolbyproxyandroid.so
+vendor/lib64/libqcodec2_dolbydecoderfilter.so
+vendor/lib64/libqcodec2_dolbyencoderfilter.so
 odm/etc/dolby/dax-default-spatializer.xml
 odm/etc/dolby/dax-default.xml
 vendor/bin/hw/vendor.dolby.dms.service
