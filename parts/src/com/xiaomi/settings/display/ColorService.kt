@@ -159,10 +159,11 @@ class ColorService : Service() {
 
     companion object {
         private const val TAG = "ColorService"
-        //private val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
-        private val DEBUG = true
+        private val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
 
-        private val DEFAULT_COLOR_MODE = SystemProperties.getInt("persist.sys.sf.native_mode", 0)
+        private val DEFAULT_COLOR_MODE =
+            ColorMode.fromId(SystemProperties.getInt("persist.sys.sf.native_mode", ColorMode.VIVID.id))
+                ?.id ?: ColorMode.VIVID.id
 
         @JvmStatic
         fun startService(context: Context) {

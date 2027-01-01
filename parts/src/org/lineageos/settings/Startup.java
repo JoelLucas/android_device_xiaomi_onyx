@@ -19,50 +19,61 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
 import androidx.preference.PreferenceManager;
 
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
 import org.lineageos.settings.Constants;
-import org.lineageos.settings.utils.ComponentUtils;
-import org.lineageos.settings.utils.FileUtils;
 
 public class Startup extends BroadcastReceiver {
 
     private static final String TAG = "Startup";
+    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    private static final ScheduledThreadPoolExecutor RESTORE_EXECUTOR =
+            new ScheduledThreadPoolExecutor(1, runnable -> new Thread(runnable, "XingToolsColor"));
+    static {
+        RESTORE_EXECUTOR.setKeepAliveTime(10, TimeUnit.SECONDS);
+        RESTORE_EXECUTOR.allowCoreThreadTimeOut(true);
+    }
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        final String action = intent.getAction();
-        Log.d(TAG, "onReceive called with action: " + action);
+        final String action = intent == null ? null : intent.getAction();
+        if (DEBUG) Log.d(TAG, "onReceive called with action: " + action);
 
-        if (Intent.ACTION_BOOT_COMPLETED.equals(action) || 
-            Intent.ACTION_REBOOT.equals(action)) {
-
-            // Adding a delay before applying the saturation
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                Log.d(TAG, "Applying saved saturation setting...");
-                applySavedSaturation(context);
-            }, 5000); // Delay of 5 seconds
+        if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            final Context appContext = context.getApplicationContext();
+            final PendingResult result = goAsync();
+            RESTORE_EXECUTOR.schedule(() -> {
+                try {
+                    applySavedSaturation(appContext);
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Failed to restore saved saturation", e);
+                } finally {
+                    result.finish();
+                }
+            }, 5, TimeUnit.SECONDS);
         }
     }
 
     private void applySavedSaturation(Context context) {
         SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
         int seekBarValue = sharedPrefs.getInt(Constants.KEY_SATURATION, 100);
-        Log.d(TAG, "Retrieved seekBarValue: " + seekBarValue);
+        if (DEBUG) Log.d(TAG, "Retrieved seekBarValue: " + seekBarValue);
 
         // Apply the saved saturation value
         applySaturation(seekBarValue);
     }
 
     private void applySaturation(int seekBarValue) {
-        Log.d(TAG, "Applying saturation: " + seekBarValue);
+        if (DEBUG) Log.d(TAG, "Applying saturation: " + seekBarValue);
 
         float saturation;
         if (seekBarValue == 100) {
@@ -73,15 +84,16 @@ public class Startup extends BroadcastReceiver {
 
         IBinder surfaceFlinger = ServiceManager.getService("SurfaceFlinger");
         if (surfaceFlinger != null) {
+            Parcel data = Parcel.obtain();
             try {
-                Parcel data = Parcel.obtain();
                 data.writeInterfaceToken("android.ui.ISurfaceComposer");
                 data.writeFloat(saturation);
                 surfaceFlinger.transact(1022, data, null, 0);
-                data.recycle();
-                Log.d(TAG, "Saturation applied successfully");
+                if (DEBUG) Log.d(TAG, "Saturation applied successfully");
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to apply saturation", e);
+            } finally {
+                data.recycle();
             }
         } else {
             Log.e(TAG, "SurfaceFlinger service not found");
