@@ -985,4 +985,7 @@
     <string name="config_oemFastChargerStatusPath" translatable="false">/sys/devices/platform/soc/soc:mca_business_charger/real_type</string>
     <string name="config_oemFastChargerStatusValue" translatable="false">PD</string>
 
+    <!-- Use the GMS barcode scanner as the default QS QR scanner on GMS builds. -->
+    <string name="config_defaultQrCodeComponent" translatable="false">com.google.android.gms/.mlkit.barcode.ui.PlatformBarcodeScanningActivityProxy</string>
+    <string name="config_defaultQrCodeComponentIntentAction" translatable="false">com.google.android.gms.mlkit_barcode_ui.SCAN_QR_CODE</string>
 </resources>
