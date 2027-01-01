@@ -328,7 +328,7 @@ class HubDiagnosticsActivity : HubToolActivity() {
             enabled = report.isNotBlank(),
             onClick = {
                 context.getSystemService(ClipboardManager::class.java)
-                    ?.setPrimaryClip(ClipData.newPlainText("F7 Hub", report))
+                    ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.onyx_parts_title), report))
             }
         ) { Text(stringResource(R.string.f7_copy_diag)) }
         HubNote(stringResource(R.string.f7_diag_note))
@@ -353,7 +353,7 @@ private fun diagnostics(context: Context): String = with(context) {
         "GPU (max_gpuclk)" to "/sys/class/kgsl/kgsl-3d0/max_gpuclk",
     )
     buildString {
-        appendLine("F7 Hub")
+        appendLine(getString(R.string.onyx_parts_title))
         appendLine("ROM: $rom")
         appendLine("Android: ${Build.VERSION.RELEASE}")
         appendLine("Kernel: $kernel")

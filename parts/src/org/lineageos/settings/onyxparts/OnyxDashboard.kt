@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
@@ -63,7 +62,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -213,27 +211,9 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
         Scaffold(
             topBar = {
                 ExpressiveTopAppBar(
-                    title = "F7 Hub",
+                    title = stringResource(R.string.onyx_parts_title),
                     showTitle = true,
                     onBack = onBackPressed,
-                    actions = {
-                        Surface(
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .size(36.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFFF6900)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "mi",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
                 )
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer

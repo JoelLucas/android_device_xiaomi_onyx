@@ -98,7 +98,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- F7 Hub -->
+        <!-- Xing Tools -->
         <activity
             android:name=".onyxparts.OnyxPartsActivity"
             android:label="@string/onyx_parts_title"
