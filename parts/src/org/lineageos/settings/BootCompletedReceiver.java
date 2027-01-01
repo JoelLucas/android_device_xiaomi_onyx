@@ -25,6 +25,10 @@ import android.util.Log;
 import android.view.Display;
 import android.view.Display.HdrCapabilities;
 
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
 import org.lineageos.settings.thermal.ThermalUtils;
 import com.xiaomi.settings.display.ColorService;
 
@@ -32,14 +36,34 @@ public class BootCompletedReceiver extends BroadcastReceiver {
     private static final boolean DEBUG = false;
     private static final String TAG = "XiaomiParts";
 
+    // Keep boot actions ordered without blocking the broadcast's main thread.
+    private static final ThreadPoolExecutor BOOT_EXECUTOR = new ThreadPoolExecutor(
+            0, 1, 10L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+            runnable -> new Thread(runnable, "XingToolsBoot"));
+
     @Override
     public void onReceive(final Context context, Intent intent) {
-        if (DEBUG) Log.i(TAG, "Received intent: " + intent.getAction());
-        switch (intent.getAction()) {
-            case Intent.ACTION_LOCKED_BOOT_COMPLETED -> handleLockedBootCompleted(context);
-            case Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted(context);
-            default -> {}
+        final String action = intent == null ? null : intent.getAction();
+        if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                && !Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            return;
         }
+
+        final Context appContext = context.getApplicationContext();
+        final PendingResult result = goAsync();
+        BOOT_EXECUTOR.execute(() -> {
+            try {
+                if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+                    handleLockedBootCompleted(appContext);
+                } else {
+                    handleBootCompleted(appContext);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error handling boot broadcast", e);
+            } finally {
+                result.finish();
+            }
+        });
     }
 
     private void handleLockedBootCompleted(Context context) {
