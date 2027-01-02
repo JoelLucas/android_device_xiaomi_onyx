@@ -318,3 +318,28 @@ onyx_restore_stock_thermal() {
 }
 onyx_restore_stock_thermal || echo "[onyx] ERROR: Stock thermal stack unavailable; fix vendor before building" >&2
 unset -f onyx_restore_stock_thermal
+
+# Do not let vendor's namespace import order resolve the generic Xiaomi
+# ITouchFeature ABI when the ROM provides it. Bind only the Onyx service to
+# the device-local interface; no other vendor dependencies are changed.
+onyx_apply_touchfeature_namespace_fix() {
+    local top vendor patch
+    top="$(gettop)" || return 0
+    vendor="$top/vendor/xiaomi/onyx"
+    patch="$top/device/xiaomi/onyx/patches/0006-Resolve-Onyx-touchfeature-AIDL-namespace.patch"
+
+    [[ -f "$top/hardware/xiaomi/interfaces/xiaomi/hw/touchfeature/aidl/Android.bp" ]] || return 0
+    [[ -f "$vendor/Android.bp" && -s "$patch" ]] || return 1
+    if git -C "$vendor" apply --reverse --check "$patch" 2>/dev/null; then
+        echo "[onyx] Touchfeature uses the device-local AIDL interface"
+    elif git -C "$vendor" apply --check "$patch" 2>/dev/null; then
+        git -C "$vendor" apply "$patch" || return 1
+        echo "[onyx] Touchfeature vendor dependency scoped to Onyx"
+    else
+        echo "[onyx] ERROR: Touchfeature vendor namespace patch incompatible" >&2
+        return 1
+    fi
+}
+
+onyx_apply_touchfeature_namespace_fix || echo "[onyx] WARNING: Check touchfeature AIDL dependency before building" >&2
+unset -f onyx_apply_touchfeature_namespace_fix

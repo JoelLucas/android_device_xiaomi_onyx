@@ -460,6 +460,11 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml
 
 # Soong namespaces
+# Onyx uses its own extended ITouchFeature ABI (including callback methods).
+# The generic hardware/xiaomi interface has the same module name but a
+# different transaction layout. Keep only Onyx's implementation enabled.
+$(call soong_config_set,xiaomi,disable_touchfeature_aidl,true)
+
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
     hardware/xiaomi

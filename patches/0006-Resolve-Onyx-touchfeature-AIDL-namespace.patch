@@ -1,0 +1,12 @@
+diff --git a/Android.bp b/Android.bp
+--- a/Android.bp
++++ b/Android.bp
+@@ -46030,7 +46030,7 @@
+                 "liblog",
+                 "libxml2",
+                 "libbinder_ndk",
+-                "vendor.xiaomi.hw.touchfeature-V1-ndk",
++                "//device/xiaomi/onyx:vendor.xiaomi.hw.touchfeature-V1-ndk",
+                 "android.frameworks.sensorservice-V1-ndk",
+                 "android.hardware.sensors-V3-ndk",
+                 "libhidlbase",

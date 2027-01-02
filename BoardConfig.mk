@@ -269,6 +269,17 @@ TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
 
 -include vendor/lineage/config/BoardConfigReservedSize.mk
 
+# The newer Synkaeon hardware/xiaomi provider exposes an incompatible
+# generic interface with the same AIDL descriptor. Require the scoped vendor
+# dependency when that provider is present, instead of risking a wrong ABI.
+ifneq ($(wildcard hardware/xiaomi/interfaces/xiaomi/hw/touchfeature/aidl/Android.bp),)
+onyx_touchfeature_ready := $(shell grep -Fq '"//device/xiaomi/onyx:vendor.xiaomi.hw.touchfeature-V1-ndk"' vendor/xiaomi/onyx/Android.bp && echo true)
+ifneq ($(onyx_touchfeature_ready),true)
+$(error Onyx: touchfeature AIDL dependency not scoped to device/xiaomi/onyx. Run source build/envsetup.sh)
+endif
+onyx_touchfeature_ready :=
+endif
+
 # Platform
 BOARD_USES_QCOM_HARDWARE := true
 TARGET_BOARD_PLATFORM := sun
