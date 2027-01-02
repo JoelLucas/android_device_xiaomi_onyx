@@ -59,3 +59,7 @@ type vendor_mac_vendor_data_file, data_file_type, file_type, mlstrustedobject;
 type vendor_sysfs_charge_limit, fs_type, sysfs_type;
 
 type vendor_gpu_config_file, data_file_type, file_type, mlstrustedobject;
+
+# KProfiles control is scoped to the mode node, not all kernel sysfs.
+type vendor_sysfs_kprofiles_dir, fs_type, sysfs_type;
+type vendor_sysfs_kprofiles_mode, fs_type, sysfs_type;

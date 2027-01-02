@@ -11,3 +11,7 @@ set_prop(vendor_init, vendor_touchfeature_prop)
 allow vendor_init minidump_data_file:dir create_dir_perms;
 allow vendor_init minidump_data_file:file create_file_perms;
 allow vendor_init migt_dev:chr_file getattr;
+
+# Set ownership and mode for the KProfiles sysfs control at boot.
+allow vendor_init vendor_sysfs_kprofiles_dir:dir search;
+allow vendor_init vendor_sysfs_kprofiles_mode:file { getattr setattr };

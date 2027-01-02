@@ -80,6 +80,7 @@ import org.lineageos.settings.deviceextras.DeviceExtrasActivity
 import org.lineageos.settings.f7hub.HubBatteryHealthActivity
 import org.lineageos.settings.f7hub.HubChargeActivity
 import org.lineageos.settings.f7hub.HubLiveMonitorActivity
+import org.lineageos.settings.f7hub.HubKProfilesActivity
 import org.lineageos.settings.f7hub.HubRefreshActivity
 import org.lineageos.settings.f7hub.HubZramActivity
 import org.lineageos.settings.f7hub.HubTouchActivity
@@ -134,6 +135,12 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
         stringResource(R.string.onyx_core_control_summary),
         R.drawable.ic_cpu,
         CoreControlActivity::class.java
+    )
+    val kProfiles = OnyxFeature(
+        stringResource(R.string.f7x_kprofiles_title),
+        stringResource(R.string.f7x_kprofiles_summary),
+        R.drawable.ic_cpu,
+        HubKProfilesActivity::class.java
     )
     val kernelManager = OnyxFeature(
         stringResource(R.string.kernel_manager_title),
@@ -230,6 +237,7 @@ fun OnyxDashboard(onBackPressed: () -> Unit) {
                     gpuManager,
                     coreControl,
                     kernelManager,
+                    kProfiles,
                     thermalEngine
                 ) + utilities
 

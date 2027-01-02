@@ -71,6 +71,8 @@ public class BootCompletedReceiver extends BroadcastReceiver {
 
     private void handleLockedBootCompleted(Context context) {
         if (DEBUG) Log.i(TAG, "Handling locked boot completed.");
+        // Device-protected preferences are available before unlocking.
+        org.lineageos.settings.f7hub.KProfilesController.restore(context);
         initTouchSampling(context);
         try {
             // Start necessary services
@@ -86,6 +88,8 @@ public class BootCompletedReceiver extends BroadcastReceiver {
 
     private void handleBootCompleted(Context context) {
         if (DEBUG) Log.i(TAG, "Handling boot completed.");
+        // Restore only the owner's explicitly selected kernel profile.
+        org.lineageos.settings.f7hub.KProfilesController.restore(context);
         // Reapply the battery-aware thermal default after the init boot trigger.
         try {
             ThermalUtils.getInstance(context).startService();

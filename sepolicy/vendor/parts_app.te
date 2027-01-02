@@ -17,3 +17,7 @@ hal_client_domain(parts_app, hal_touchfeature_xiaomi)
 
 # Xing Tools reads the vendor display capability before exposing Dolby Vision.
 get_prop(parts_app, vendor_displayfeature_prop)
+
+# KProfiles: read and change the selected kernel profile only.
+allow parts_app vendor_sysfs_kprofiles_dir:dir search;
+allow parts_app vendor_sysfs_kprofiles_mode:file { getattr open read write };

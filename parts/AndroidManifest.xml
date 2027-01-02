@@ -159,6 +159,11 @@
             android:label="@string/f7x_zram_title"
             android:exported="false" />
 
+        <activity
+            android:name=".f7hub.HubKProfilesActivity"
+            android:label="@string/f7x_kprofiles_title"
+            android:exported="false" />
+
         <!-- Device Extras -->
         <activity
             android:name=".deviceextras.DeviceExtrasActivity"

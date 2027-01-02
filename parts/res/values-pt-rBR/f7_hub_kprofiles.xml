@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="f7x_kprofiles_title">KProfiles</string>
+    <string name="f7x_kprofiles_summary">Perfis de desempenho e bateria do kernel</string>
+    <string name="f7x_kprofiles_off">0 · Desativado (controle do sistema)</string>
+    <string name="f7x_kprofiles_cool">1 · Economia com baixa temperatura</string>
+    <string name="f7x_kprofiles_battery">2 · Economia de bateria</string>
+    <string name="f7x_kprofiles_balanced">3 · Equilibrado (padrão do kernel)</string>
+    <string name="f7x_kprofiles_performance">4 · Alto desempenho</string>
+    <string name="f7x_kprofiles_ultra">5 · Desempenho ultra</string>
+    <string name="f7x_kprofiles_loading">Lendo perfil do kernel…</string>
+    <string name="f7x_kprofiles_current">Perfil atual do kernel: %1$s</string>
+    <string name="f7x_kprofiles_note">As mudanças valem imediatamente e o perfil escolhido é restaurado após reiniciar. O kernel ainda pode aplicar substituições temporárias. As proteções térmicas continuam ativas.</string>
+    <string name="f7x_kprofiles_ultra_note">O desempenho ultra pode aumentar a temperatura e o consumo de bateria.</string>
+    <string name="f7x_kprofiles_unavailable">O kernel em execução não disponibilizou um modo KProfiles legível.</string>
+    <string name="f7x_kprofiles_error">Não foi possível confirmar a alteração do perfil no kernel.</string>
+    <string name="f7x_kprofiles_save_error">O perfil foi alterado, mas não foi possível salvar a escolha para o próximo boot.</string>
+</resources>
